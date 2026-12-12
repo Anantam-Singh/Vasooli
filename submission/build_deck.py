@@ -23,7 +23,7 @@ FONT = "Calibri"
 TEAM = {
     "team_name": "[TEAM NAME]", "college": "BIT Mesra",
     "members": [{"role": "TEAM LEAD", "name": "Prakhar", "email": "", "phone": "", "year": "3rd"}],
-    "repo": "github.com/[you]/vasooli", "video": "[demo video link]",
+    "repo": "github.com/Anantam-Singh/Vasooli", "video": "[demo video link]",
 }
 
 
