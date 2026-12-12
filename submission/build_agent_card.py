@@ -40,42 +40,43 @@ FIELDS = {
 TEXT = {
     "01": "<b>Vasooli</b> · 05 Multi-Agent Workflow (receivables recovery)",
     "02": "Recovers late payments owed to micro/small suppliers under the MSMED Act.",
-    "03": "Daily 9 am schedule, or the owner uploads a new Tally export.",
-    "04": "2-4 min · ~15-25 tool steps for 12 invoices (excl. approval wait).",
-    "05": "Free-tier OpenAI-compatible model (Gemini Flash / Llama 3.3 on Groq) via TrueFoundry AI Gateway: "
-          "cheap, fast, budgets + traces. Indic model for Hindi. <b>Figures never come from the model</b>, "
-          "so a small model is enough.",
-    "06": "<b>vasooli MCP</b> (custom, 8 tools: scan, verify_interest, plan, draft, case pack, report, "
-          "send_reminder, send_legal_notice) · <b>Gmail MCP</b> (send) · <b>Sheets MCP</b> (ledger) · "
-          "Skill <b>msmed-recovery</b> (ss.15-18 + formula) · Daytona sandbox",
-    "07": "<b>Tool Approval</b>: pauses before send_reminder (write) and send_legal_notice (destructive); without it a "
+    "03": "Owner asks in chat or uploads a new Tally export; daily 9 am Schedule in Round 2.",
+    "04": "30-80 s, 12-17 tool calls for 12 invoices (measured), plus approval wait.",
+    "05": "<b>Gemini 3.5 Flash-Lite</b> on the Google AI Studio free tier: fast, 1M-token context, ₹0. "
+          "<b>Figures never come from the model</b>. Round 2: TrueFoundry AI "
+          "Gateway (budgets, traces, PII guardrail) + Indic model for Hindi.",
+    "06": "<b>vasooli MCP</b> (custom, 9 tools: scan_ledger, verify_interest, plan_actions, draft_message, "
+          "prepare_case_pack, recovery_report, send_gentle_reminder, send_reminder, send_legal_notice) + "
+          "sample ledger · Skill <b>msmed-recovery</b> (ss.15-18 + formula) · Round 2: Gmail, Sheets MCP",
+    "07": "<b>Tool Approval</b>: pauses before all three send tools (tested live); without it a "
           "money claim or notice goes out unchecked. "
           "<b>Sub-agents</b>: ledger / interest auditor / comms / case-pack; without them one context mixes "
           "500 invoices, law and tone. "
-          "<b>Memory</b>: stage sent per invoice, promises, language; without it the agent re-sends or skips stages. "
+          "<b>Memory</b>: stage + date of each reminder (one stage at a time, 7-day wait); without it the agent "
+          "re-sends or skips stages. "
           "<b>Context engineering</b>: Large Tool Results + Code Mode summarise a 5,000-row ledger, deferred "
           "Gmail/Sheets tools; without it figures get lost. "
           "<b>MCP + Skills</b>: no other way to read the ledger or send. "
-          "<b>Sandbox</b>: re-runs the s.16 formula and holds any invoice off by more than ₹1; without it an "
-          "LLM-typed number could reach a legal claim.",
+          "<b>Sandbox</b> (Round 2; verify_interest does it today): re-runs the s.16 formula and holds any invoice "
+          "off by more than ₹1; without it an LLM-typed number could reach a legal claim.",
     "08": "1) Firm reminder + interest claim: pauses before send_reminder; owner sees draft, Allow/Deny. "
           "2) Legal notice: pauses before send_legal_notice; owner allows <b>and types the buyer name</b>. "
-          "3) Gentle reminder: pauses unless auto-send is on. "
+          "3) Gentle reminder: pauses before send_gentle_reminder unless auto-send is on. "
           "4) ODR filing: never; no tool exists, owner files.",
-    "09": "<b>Ledger agent</b> → overdue list + coverage. <b>Interest auditor</b> → sandbox-verified figures. "
+    "09": "<b>Ledger agent</b> → overdue list + coverage. <b>Interest auditor</b> → verified figures. "
           "<b>Comms agent</b> → EN/HI drafts. <b>Case-pack agent</b> → ODR pack for buyers 45+ days late. "
           "Orchestrator gathers approvals, writes the report.",
-    "10": "Stage last sent + date per invoice, buyer promises (\"paying on 20th\"), language, holds. "
-          "Next run escalates exactly one stage, waits out promises, drafts in the right language.",
+    "10": "Stage + date of every reminder (state.json, shared with the dashboard). Next run escalates one "
+          "stage at most and waits 7 days after a reminder. Round 2: buyer promises, language, holds.",
     "11": "Money at stake (principal, interest, total) · what was sent · decisions waiting, biggest first · "
           "blocked/held items with reason · top 3 exposures · audit log + outbox links.",
     "12": "<b>1) Messy ledger</b> (missing/renamed columns): scan_ledger returns ok=false naming fields; agent stops, "
           "guesses nothing; owner is asked in chat, ledger_error logged. "
           "<b>2) Stale plan</b> (buyer paid before approval): send tool re-reads the ledger and refuses; shown under "
           "\"Blocked by safety checks\" in the report. "
-          "<b>3) Wrong figure / model down</b>: sandbox mismatch → invoice held and listed; LLM down → fixed legal "
+          "<b>3) Wrong figure / model down</b>: re-check mismatch → invoice held and listed; LLM down → fixed legal "
           "template, draft labelled with its source.",
-    "13": "Synthetic only: 12 invoices, 7 fictional buyers. No real data.",
+    "13": "Synthetic only: 12 invoices, 8 fictional buyers. No real data.",
     "14": "TrueForge (local) chat UI · Python MCP over HTTP · Streamlit",
 }
 

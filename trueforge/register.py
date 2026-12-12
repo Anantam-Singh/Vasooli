@@ -1,6 +1,6 @@
 """Register the vasooli MCP server and the vasooli agent on a local TrueForge via its HTTP API.
 
-Usage: python trueforge/register.py [model]   (default google-gemini/gemini-3-5-flash)
+Usage: python trueforge/register.py [model]   (default google-gemini/gemini-3-5-flash-lite)
 Needs: TrueForge on :8790 with a model provider configured, MCP server on :8765.
 Re-runnable: replaces the MCP server and updates the agent if it exists.
 """
@@ -13,8 +13,12 @@ from pathlib import Path
 
 BASE = "http://localhost:8790/api/v1"
 MCP_URL = "http://127.0.0.1:8765/mcp"
-MODEL = sys.argv[1] if len(sys.argv) > 1 else "google-gemini/gemini-3-5-flash"
+MODEL = sys.argv[1] if len(sys.argv) > 1 else "google-gemini/gemini-3-5-flash-lite"
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT.parent))
+from vasooli.config import get_settings  # noqa: E402  (reads VASOOLI_AUTO_SEND_GENTLE from .env)
+
+AUTO_SEND_GENTLE = get_settings().auto_send_gentle
 
 
 def call(method, path, body=None):
@@ -43,8 +47,10 @@ def main():
             "name": "vasooli",
             "enable_tools": ["@all"],
             "preload": True,
-            # Explicit names as well as labels, so the gate holds even if annotations are ignored.
-            "require_approval_for_tools": ["@write", "@destructive", "send_reminder", "send_legal_notice"],
+            # Named explicitly, so the gate holds even if annotations are ignored. The firm reminder and the
+            # legal notice always pause; the gentle reminder pauses unless the owner turned on auto-send.
+            "require_approval_for_tools": ["@destructive", "send_reminder", "send_legal_notice"]
+                                          + ([] if AUTO_SEND_GENTLE else ["send_gentle_reminder"]),
         }],
         "config": {"dynamic_sub_agents": {"enabled": True},
                    "context_management": {"compaction": {"enabled": True}, "large_tool_response": {"enabled": True}},

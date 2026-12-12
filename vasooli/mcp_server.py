@@ -1,13 +1,14 @@
 """Vasooli MCP server: exposes the recovery workflow as tools for a TrueForge agent.
 
 Run:  python -m vasooli.mcp_server          (streamable HTTP on http://127.0.0.1:8765/mcp)
-Then in TrueForge: Settings -> Connectors -> Add MCP Server -> that URL, no auth.
+Then register it in TrueForge with trueforge/register.py (or Settings -> Connectors -> Add MCP Server).
 
-Tool annotations drive TrueForge's Tool Approval: read-only tools run on their own,
-`send_reminder` is a write and `send_legal_notice` is destructive, so the agent pauses
-for the owner before either. There is deliberately no tool that files on ODR/Samadhaan.
-The send tools also re-check the ledger and refuse unsafe sends server-side, so a
-wrong approval click or a stale plan can't push a bad message out.
+Tool annotations drive TrueForge's Tool Approval: read-only tools run on their own; the three
+send tools are writes (the legal notice is destructive), so the agent pauses for the owner
+before them. `send_gentle_reminder` can be exempted when the owner turns on auto-send.
+There is deliberately no tool that files on ODR/Samadhaan.
+The send tools also re-check the ledger and refuse unsafe sends server-side, so a wrong
+approval click or a stale plan can't push a bad message out.
 """
 
 from __future__ import annotations
@@ -22,14 +23,13 @@ from mcp.types import ToolAnnotations
 
 from . import approvals, casepack
 from .config import DATA_DIR, get_settings
-from .escalation import STAGE_LABEL, Stage, _inr, draft, gate_for, next_stage
+from .escalation import COOLDOWN_DAYS, STAGE_LABEL, Stage, _inr, draft, gate_for, next_stage
 from .interest import statutory_interest
 from .ledger import assess, load_ledger
 
-STATE_FILE = DATA_DIR / "state.json"          # memory between runs: what was sent, when
 CASEPACK_DIR = DATA_DIR / "casepacks"
 DEFAULT_LEDGER = DATA_DIR / "sample_ledger.csv"
-COOLDOWN_DAYS = 7                             # minimum gap between two reminders on one invoice
+SEND_TOOL = {1: "send_gentle_reminder", 2: "send_reminder", 3: "send_legal_notice", 4: "prepare_case_pack"}
 
 mcp = FastMCP(
     "vasooli",
@@ -53,17 +53,6 @@ def _as_of(as_of: str | None) -> date:
     return datetime.strptime(as_of, "%Y-%m-%d").date() if as_of else date.today()
 
 
-def _state() -> dict:
-    if STATE_FILE.exists():
-        return json.loads(STATE_FILE.read_text(encoding="utf-8"))
-    return {"sent": {}, "runs": []}
-
-
-def _save_state(st: dict) -> None:
-    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    STATE_FILE.write_text(json.dumps(st, indent=2, ensure_ascii=False), encoding="utf-8")
-
-
 def _ledger_path(path: str | None) -> Path:
     p = Path(path) if path else DEFAULT_LEDGER
     return p if p.is_absolute() else (DATA_DIR.parent / p)
@@ -72,8 +61,8 @@ def _ledger_path(path: str | None) -> Path:
 def _assessed(as_of: date, ledger_path: str | None = None):
     s = get_settings()
     df = assess(load_ledger(_ledger_path(ledger_path)), as_of, s.bank_rate_pct)
-    # Memory: stages sent in earlier runs override the ledger column.
-    sent = _state()["sent"]
+    # Memory: stages sent in earlier runs (agent or dashboard) override the ledger column.
+    sent = approvals.load_state()["sent"]
     df["last_stage_sent"] = df.apply(
         lambda r: max(int(r.last_stage_sent), int(sent.get(str(r.invoice_no), {}).get("stage", 0))), axis=1)
     return df, s
@@ -84,6 +73,14 @@ def _row(df, invoice_no: str):
     if m.empty:
         raise ValueError(f"Invoice {invoice_no} not found in ledger.")
     return m.iloc[0]
+
+
+def _days_since_last_send(invoice_no: str, as_of: date) -> tuple[int, int] | None:
+    """(stage, days) of the last reminder on this invoice, or None if Vasooli never sent one."""
+    last = approvals.load_state()["sent"].get(str(invoice_no))
+    if not last:
+        return None
+    return int(last["stage"]), max((as_of - datetime.fromisoformat(last["at"]).date()).days, 0)
 
 
 # ---------- read-only tools ----------
@@ -141,27 +138,24 @@ def verify_interest(principal: float, due_date: str, as_of: str, bank_rate_pct: 
 
 @mcp.tool(annotations=READ)
 def plan_actions(as_of: str | None = None, ledger_path: str | None = None) -> dict:
-    """For each overdue invoice, the next escalation stage and whether it needs owner approval.
+    """For each overdue invoice, the next escalation stage, the tool to use and whether it needs approval.
 
-    Never skips a stage. Stage 4 (ODR pack) is prepare-only: the owner files it.
+    Never skips a stage and waits COOLDOWN_DAYS after a reminder before escalating again.
+    Stage 4 (ODR pack) is prepare-only: the owner files it.
     """
     d = _as_of(as_of)
     df, s = _assessed(d, ledger_path)
-    sent = _state()["sent"]
     actions, skipped = [], []
     for r in df[df["status"] == "overdue"].itertuples():
         st = next_stage(int(r.days_late), int(r.last_stage_sent))
         if st == Stage.NONE:
             continue
-        # Memory: give the buyer time to respond before escalating again.
-        last = sent.get(str(r.invoice_no))
-        if last:
-            waited = (d - datetime.fromisoformat(last["at"]).date()).days
-            if waited < COOLDOWN_DAYS:
-                skipped.append({"invoice_no": r.invoice_no,
-                                "reason": f"Stage {last['stage']} sent {max(waited, 0)} day(s) ago; "
-                                          f"waiting {COOLDOWN_DAYS} days before escalating."})
-                continue
+        last = _days_since_last_send(r.invoice_no, d)
+        if last and last[1] < COOLDOWN_DAYS:
+            skipped.append({"invoice_no": r.invoice_no,
+                            "reason": f"Stage {last[0]} sent {last[1]} day(s) ago; "
+                                      f"waiting {COOLDOWN_DAYS} days before escalating."})
+            continue
         if st >= Stage.FIRM and not s.covered_by_msmed:
             skipped.append({"invoice_no": r.invoice_no, "reason": "Supplier is not micro/small; no MSMED interest claim."})
             continue
@@ -171,8 +165,7 @@ def plan_actions(as_of: str | None = None, ledger_path: str | None = None) -> di
             "stage": int(st), "stage_label": STAGE_LABEL[st], "total_claim": r.total_claim,
             "needs_owner_approval": g.needs_approval, "needs_typed_buyer_name": g.needs_typed_confirm,
             "agent_may_execute": g.agent_may_execute, "why": g.reason,
-            "tool": {1: "send_reminder", 2: "send_reminder", 3: "send_legal_notice", 4: "prepare_case_pack"}[int(st)],
-            "channel_ok": bool(r.buyer_email),
+            "tool": SEND_TOOL[int(st)], "channel_ok": bool(r.buyer_email),
         })
     return {"as_of": d.isoformat(), "actions": sorted(actions, key=lambda a: -a["stage"]), "skipped": skipped}
 
@@ -203,28 +196,28 @@ def prepare_case_pack(buyer: str, as_of: str | None = None) -> dict:
     rows = df[df["buyer_name"].str.lower() == buyer.lower()]
     if rows.empty or not (rows["status"] == "overdue").any():
         return {"ok": False, "error": f"No overdue invoices for '{buyer}'."}
-    history = [h for h in approvals.read_log(500) if h.get("buyer") == rows["buyer_name"].iloc[0]]
+    name = rows["buyer_name"].iloc[0]
+    history = list(reversed([h for h in approvals.read_log(500) if h.get("buyer") == name]))  # oldest first
     md, js = casepack.build(rows, s, d, history)
     CASEPACK_DIR.mkdir(parents=True, exist_ok=True)
-    stem = "".join(c if c.isalnum() else "_" for c in rows["buyer_name"].iloc[0])
+    stem = "".join(c if c.isalnum() else "_" for c in name)
     (CASEPACK_DIR / f"{stem}.md").write_text(md, encoding="utf-8")
     (CASEPACK_DIR / f"{stem}.json").write_text(js, encoding="utf-8")
-    approvals.log_event("casepack_prepared", buyer=rows["buyer_name"].iloc[0])
+    approvals.log_event("casepack_prepared", buyer=name)
     return {"ok": True, "files": [f"data/casepacks/{stem}.md", f"data/casepacks/{stem}.json"],
             "summary": json.loads(js), "next_step": "Owner reviews and files on the MSME ODR portal."}
 
 
 @mcp.tool(annotations=READ)
 def recovery_report(as_of: str | None = None) -> str:
-    """One-screen report for the owner: money at stake, what was sent this run, what awaits a decision."""
+    """One-screen report for the owner: money at stake, what was sent today, what awaits a decision."""
     d = _as_of(as_of)
     df, s = _assessed(d)
     od = df[df["status"] == "overdue"]
     today = [e for e in approvals.read_log(200) if e["ts"].startswith(date.today().isoformat())]
-    sent = [e for e in today if e["event"] == "sent"]
+    sent = [e for e in today if e["event"] in ("sent", "approved_and_sent")]
     denied = [e for e in today if e["event"] == "refused"]
     plan = plan_actions(as_of)
-    pending = [a for a in plan["actions"]]
     lines = [
         f"# Vasooli recovery report — {s.supplier_name}, {d:%d %b %Y}",
         f"**Overdue:** {len(od)} invoices · **Principal:** {_inr(od['outstanding'].sum())} · "
@@ -234,7 +227,7 @@ def recovery_report(as_of: str | None = None) -> str:
         *([f"- {e['invoice_no']} → {e['buyer']}: {e['stage_label']}" for e in sent] or ["- Nothing sent."]),
         "", "## Needs your decision",
         *([f"- {a['invoice_no']} ({a['buyer']}, {a['days_late']} days late, {_inr(a['total_claim'])}): "
-           f"{a['stage_label']}" for a in pending] or ["- Nothing pending."]),
+           f"{a['stage_label']}" for a in plan["actions"]] or ["- Nothing pending."]),
     ]
     if plan["skipped"]:
         lines += ["", "## Waiting / not eligible", *[f"- {x['invoice_no']}: {x['reason']}" for x in plan["skipped"]]]
@@ -261,31 +254,43 @@ def _send(invoice_no: str, stage: int, subject: str, body: str, as_of: str | Non
     if row["outstanding"] <= 0:
         return refuse("Invoice is now fully paid. Nothing sent.")
     if stage > int(row["last_stage_sent"]) + 1:
-        return refuse(f"Would skip a stage (last sent {int(row['last_stage_sent'])}).")
+        return refuse(f"Would skip a stage (last sent: stage {int(row['last_stage_sent'])}).")
+    if stage <= int(row["last_stage_sent"]):
+        return refuse(f"Stage {stage} was already sent for this invoice.")
+    last = _days_since_last_send(invoice_no, d)
+    if last and last[1] < COOLDOWN_DAYS:
+        return refuse(f"Last reminder went {last[1]} day(s) ago; wait {COOLDOWN_DAYS} days before escalating.")
     if stage >= Stage.FIRM and not s.covered_by_msmed:
         return refuse("Supplier is not micro/small; MSMED interest claim not available.")
     if not row["buyer_email"]:
         return refuse("No buyer email on file. Ask the owner for a contact or send by post/WhatsApp manually.")
 
     path = approvals.send_simulated(s.supplier_email, row["buyer_email"], subject, body, invoice_no, stage)
-    st = _state()
-    st["sent"][str(invoice_no)] = {"stage": stage, "at": datetime.now().isoformat(timespec="seconds")}
-    _save_state(st)
+    approvals.record_sent(invoice_no, stage)
     approvals.log_event("sent", invoice_no=invoice_no, buyer=row["buyer_name"], stage=stage,
-                        stage_label=STAGE_LABEL[Stage(stage)], outbox=path.name, approved_via="trueforge_tool_approval")
+                        stage_label=STAGE_LABEL[Stage(stage)], outbox=path.name, via="trueforge_agent")
     return {"ok": True, "sent": True, "to": row["buyer_email"], "outbox_file": f"data/outbox/{path.name}"}
 
 
 @mcp.tool(annotations=WRITE)
-def send_reminder(invoice_no: str, stage: int, subject: str, body: str, as_of: str | None = None) -> dict:
-    """Send a gentle (stage 1) or firm interest-claim (stage 2) reminder to the buyer.
+def send_gentle_reminder(invoice_no: str, subject: str, body: str, as_of: str | None = None) -> dict:
+    """Send the stage-1 polite reminder (no interest claim).
 
-    Requires owner approval in TrueForge. Re-checks the ledger first and refuses if the invoice
-    is now paid, the stage would be skipped, or there's no email. Sending is simulated (.eml outbox).
+    Pauses for owner approval unless the owner turned on auto-send for gentle reminders.
+    Re-checks the ledger first. Sending is simulated (.eml in data/outbox).
     """
-    if stage not in (1, 2):
-        return {"ok": False, "reason": "send_reminder handles stages 1-2. Use send_legal_notice for stage 3."}
-    return _send(invoice_no, stage, subject, body, as_of)
+    return _send(invoice_no, 1, subject, body, as_of)
+
+
+@mcp.tool(annotations=WRITE)
+def send_reminder(invoice_no: str, subject: str, body: str, as_of: str | None = None) -> dict:
+    """Send the stage-2 firm reminder that claims MSMED s.16 interest in writing.
+
+    Always requires owner approval in TrueForge. Re-checks the ledger first and refuses if the invoice
+    is now paid, a stage would be skipped, the last reminder was under 7 days ago, or there's no email.
+    Sending is simulated (.eml in data/outbox).
+    """
+    return _send(invoice_no, 2, subject, body, as_of)
 
 
 @mcp.tool(annotations=DESTRUCTIVE)
@@ -301,7 +306,7 @@ def send_legal_notice(invoice_no: str, subject: str, body: str, confirm_buyer_na
     if confirm_buyer_name.strip().lower() != str(buyer).strip().lower():
         approvals.log_event("refused", invoice_no=invoice_no, stage=3, buyer=buyer,
                             reason="Typed buyer name did not match.")
-        return {"ok": False, "sent": False, "reason": f"Typed name does not match the ledger buyer. Not sent."}
+        return {"ok": False, "sent": False, "reason": "Typed name does not match the ledger buyer. Not sent."}
     return _send(invoice_no, 3, subject, body, as_of)
 
 

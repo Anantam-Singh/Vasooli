@@ -3,19 +3,18 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import date
+from datetime import date, datetime
 
 import pandas as pd
 import streamlit as st
 
 from vasooli import approvals, casepack
 from vasooli.config import DATA_DIR, get_settings
-from vasooli.escalation import STAGE_LABEL, Stage, _inr, draft, gate_for, next_stage
+from vasooli.escalation import COOLDOWN_DAYS, STAGE_LABEL, Stage, _inr, draft, gate_for, next_stage
 from vasooli.ledger import assess, load_ledger
 
 st.set_page_config(page_title="Vasooli", page_icon="₹", layout="wide")
 ss = st.session_state
-ss.setdefault("sent", {})      # invoice_no -> highest stage sent this session
 ss.setdefault("drafts", {})    # (invoice_no, stage, lang) -> (subject, body, source)
 
 # ---------------- Sidebar ----------------
@@ -42,12 +41,19 @@ except Exception as e:  # noqa: BLE001
     st.error(f"Couldn't read the ledger: {e}")
     st.stop()
 
-for inv, stg in ss.sent.items():
-    raw.loc[raw["invoice_no"] == inv, "last_stage_sent"] = raw.loc[raw["invoice_no"] == inv,
-                                                                   "last_stage_sent"].clip(lower=stg)
+# Memory shared with the TrueForge agent: stages already sent (by either) override the ledger column,
+# and an invoice reminded in the last COOLDOWN_DAYS waits before escalating again.
+waiting = {}
+for inv, rec in approvals.load_state()["sent"].items():
+    mask = raw["invoice_no"].astype(str) == inv
+    raw.loc[mask, "last_stage_sent"] = raw.loc[mask, "last_stage_sent"].clip(lower=int(rec["stage"]))
+    days = (as_of - datetime.fromisoformat(rec["at"]).date()).days
+    if days < COOLDOWN_DAYS:
+        waiting[inv] = max(days, 0)
 
 df = assess(raw, as_of, s.bank_rate_pct)
-df["next_stage"] = [next_stage(int(d), int(l)) for d, l in zip(df["days_late"], df["last_stage_sent"])]
+df["next_stage"] = [Stage.NONE if str(i) in waiting else next_stage(int(d), int(l))
+                    for i, d, l in zip(df["invoice_no"], df["days_late"], df["last_stage_sent"])]
 
 st.header(f"{s.supplier_name}: receivables as of {as_of:%d %b %Y}")
 if not s.covered_by_msmed:
@@ -78,6 +84,8 @@ st.dataframe(view, hide_index=True, width="stretch",
 
 # ---------------- Action queue ----------------
 st.subheader("Next actions")
+for inv, days in waiting.items():
+    st.caption(f"⏳ {inv}: reminded {days} day(s) ago, waiting {COOLDOWN_DAYS} days before escalating.")
 queue = overdue[overdue["next_stage"].map(int) > 0].sort_values("days_late", ascending=False)
 if queue.empty:
     st.success("Nothing to do: every overdue invoice is at its current stage.")
@@ -117,7 +125,7 @@ else:
             if st.button("Mark as filed by me on the ODR portal"):
                 approvals.log_event("owner_filed_odr", invoice_no=pick, buyer=row["buyer_name"],
                                     stage_label=STAGE_LABEL[stage])
-                ss.sent[pick] = int(stage)
+                approvals.record_sent(pick, int(stage))
                 st.rerun()
         else:
             key = (pick, int(stage), lang)
@@ -143,9 +151,9 @@ else:
                 path = approvals.send_simulated(s.supplier_email, row["buyer_email"], subject, body, pick, int(stage))
                 approvals.log_event("approved_and_sent", invoice_no=pick, buyer=row["buyer_name"],
                                     stage=int(stage), stage_label=STAGE_LABEL[stage], outbox=path.name,
-                                    claim=float(row["total_claim"]))
-                ss.sent[pick] = int(stage)
-                st.success(f"Sent (simulated) → data/outbox/{path.name}")
+                                    claim=float(row["total_claim"]), via="dashboard")
+                approvals.record_sent(pick, int(stage))
+                st.toast(f"Sent (simulated) → data/outbox/{path.name}")
                 st.rerun()
             if b2.button("Reject"):
                 approvals.log_event("rejected_by_owner", invoice_no=pick, buyer=row["buyer_name"],
@@ -154,4 +162,7 @@ else:
 
 with st.expander("Audit log"):
     log = approvals.read_log()
-    st.dataframe(pd.DataFrame(log), hide_index=True, width="stretch") if log else st.caption("Empty.")
+    if log:
+        st.dataframe(pd.DataFrame(log), hide_index=True, width="stretch")
+    else:
+        st.caption("Empty.")

@@ -12,6 +12,22 @@ from .config import DATA_DIR
 
 OUTBOX = DATA_DIR / "outbox"
 AUDIT_LOG = DATA_DIR / "audit_log.jsonl"
+STATE_FILE = DATA_DIR / "state.json"   # memory shared by the agent and the dashboard
+
+
+def load_state() -> dict:
+    """What was sent per invoice: {"sent": {invoice_no: {"stage": int, "at": iso-datetime}}}."""
+    if STATE_FILE.exists():
+        return json.loads(STATE_FILE.read_text(encoding="utf-8"))
+    return {"sent": {}}
+
+
+def record_sent(invoice_no: str, stage: int) -> None:
+    st = load_state()
+    st.setdefault("sent", {})[str(invoice_no)] = {"stage": int(stage),
+                                                 "at": datetime.now().isoformat(timespec="seconds")}
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    STATE_FILE.write_text(json.dumps(st, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 def log_event(event: str, **fields) -> dict:

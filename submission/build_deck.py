@@ -23,7 +23,7 @@ FONT = "Calibri"
 TEAM = {
     "team_name": "[TEAM NAME]", "college": "BIT Mesra",
     "members": [{"role": "TEAM LEAD", "name": "Prakhar", "email": "", "phone": "", "year": "3rd"}],
-    "repo": "github.com/Anantam-Singh/Vasooli", "video": "[demo video link]",
+    "repo": "github.com/Anantam-Singh/Vasooli", "video": "youtu.be/xWVytZcyUB8",
 }
 
 
@@ -95,6 +95,21 @@ def pill(slide, x, y, w, h, t, fill, color=WHITE, size=12, bold=True):
     return b
 
 
+def url_of(v):
+    return v if v.startswith("http") else "https://" + v
+
+
+def link_button(slide, x, y, w, h, title, sub, url, fill, color=WHITE, line=None, size=13):
+    b = box(slide, x, y, w, h, fill=fill, line=line, radius=0.5)
+    b.click_action.hyperlink.address = url
+    paras = [{"text": title, "bold": True, "size": size, "color": color}]
+    if sub:
+        paras.append({"text": sub, "size": size - 2.5, "color": color})
+    t = text(slide, x, y, w, h, paras, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, spacing=0)
+    t.click_action.hyperlink.address = url
+    return b
+
+
 def content_slide(prs, num, title):
     layout = next(l for l in prs.slide_layouts if l.name == "CR Content")
     s = prs.slides.add_slide(layout)
@@ -139,252 +154,296 @@ def s_title(s):
     set_runs(team_box, [None, TEAM["team_name"]])
     set_runs(sh["DOMAIN field"], [None, "FinTech · MSME delayed payments"])
     set_runs(sh["TRACK field"], [None, "Web2 · Agentic AI x TrueFoundry"])
+    if TEAM.get("video") and not TEAM["video"].startswith("["):
+        link_button(s, 0.7, 6.72, 3.7, 0.58, "▶  Watch the working demo", TEAM["video"], url_of(TEAM["video"]), CRIMSON)
+    link_button(s, 4.6, 6.72, 2.65, 0.58, "GitHub code", TEAM["repo"].replace("github.com/", ""), url_of(TEAM["repo"]),
+                WHITE, color=NAVY, line=NAVY)
+
+
+def arrow(slide, x, y, w, h, kind=MSO_SHAPE.RIGHT_ARROW, color=GREY):
+    a = slide.shapes.add_shape(kind, Inches(x), Inches(y), Inches(w), Inches(h))
+    a.fill.solid(); a.fill.fore_color.rgb = rgb(color); a.line.fill.background()
+    a.shadow.inherit = False
+    return a
+
+
+def node(slide, x, y, w, h, title, sub, fill, shape=MSO_SHAPE.ROUNDED_RECTANGLE):
+    box(slide, x, y, w, h, fill=fill, line=None, shape=shape, radius=0.12)
+    paras = [{"text": title, "bold": True, "size": 14, "color": WHITE}]
+    if sub:
+        paras.append({"text": sub, "size": 11.5, "color": WHITE})
+    text(slide, x + 0.08, y, w - 0.16, h, paras, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, spacing=2)
+
+
+def tag(slide, x, y, built):
+    pill(slide, x, y, 1.05, 0.28, "BUILT" if built else "ROUND 2", GREEN if built else GREY, size=10)
+
+
+def legend(slide, x, y):
+    for i, (col, t) in enumerate([(NAVY, "Agent does it automatically"), (CRIMSON, "Owner decides")]):
+        xx = x + i * 3.0
+        box(slide, xx, y + 0.05, 0.22, 0.22, fill=col, line=None, radius=0.2)
+        text(slide, xx + 0.32, y, 2.6, 0.32, [{"text": t, "size": 12, "color": INK}], anchor=MSO_ANCHOR.MIDDLE, spacing=0)
+
+
+def question(slide, q):
+    """The template's grey guiding question under the title."""
+    text(slide, 0.6, 2.28, 12.1, 0.4, [{"text": q, "size": 16, "color": GREY}], spacing=0)
+
+
+def prompt_block(slide, x, y, w, head, body, size=13.5):
+    label(slide, x, y, w, head, color=CRIMSON, size=11)
+    return text(slide, x, y + 0.32, w, 1.0, body if isinstance(body, list) else [body], size=size, spacing=3)
 
 
 def s_problem(prs):
     s = content_slide(prs, "01", "PROBLEM STATEMENT")
-    text(s, 0.6, 2.35, 6.3, 4.2, [
-        {"text": "Small suppliers wait months to get paid, and the law that protects them goes unused.",
-         "size": 18, "bold": True, "color": NAVY},
-        "Under the MSMED Act, 2006, a buyer must pay a micro or small supplier within 45 days. "
-        "After that, compound interest at 3× the RBI bank rate is owed by law.",
-        "Almost nobody claims it. A fabricator in Cuttack or a printer in Ranchi has no lawyer, no time, "
-        "and fears losing the customer. Invoices just age in Tally.",
-        [("Who: ", {"bold": True}), ("India's micro and small enterprises (Udyam-registered), "
-                                     "on every invoice they raise, every month.", {})],
-        [("What they lose: ", {"bold": True}), ("working capital, the interest they're owed, and "
-                                                "eventually the claim itself.", {})],
-    ], size=15, spacing=9)
-    stats = [("₹8.1 lakh cr", "stuck in delayed payments to MSMEs*", CRIMSON),
-             ("45 days", "legal maximum credit period (s.15)", NAVY),
-             ("18.75% p.a.", "statutory interest, compounded monthly (s.16)**", NAVY),
-             ("2.57 lakh", "Samadhaan applications, ₹55,244 cr claimed*", CRIMSON)]
+    question(s, "What problem are you looking to solve?")
+    prompt_block(s, 0.6, 2.8, 6.3, "The problem", [
+        [("Small suppliers are owed money by law, but never claim it. ", {"bold": True, "color": NAVY}),
+         ("A buyer must pay a micro/small supplier within 45 days (15 if nothing was agreed). If late, the buyer "
+          "owes compound interest at 3× the RBI bank rate: 18.75% a year today.", {})]])
+    prompt_block(s, 0.6, 4.1, 6.3, "Who faces it, and how often",
+                 "India's Udyam-registered micro and small enterprises, every time a buyer pays late.")
+    prompt_block(s, 0.6, 5.3, 6.3, "Why it matters",
+                 "₹8.1 lakh crore is stuck. Owners don't claim the interest: no lawyer, no time, and fear of "
+                 "losing the customer.")
+    stats = [("₹8.1 lakh cr", "stuck in delayed payments to MSMEs", CRIMSON),
+             ("45 days", "legal limit for paying a small supplier", NAVY),
+             ("18.75%", "yearly interest owed on late payment", NAVY),
+             ("2.57 lakh", "delayed-payment cases already filed", CRIMSON)]
     for i, (big, small, col) in enumerate(stats):
-        x, y = 7.3 + (i % 2) * 2.75, 2.4 + (i // 2) * 1.95
-        box(s, x, y, 2.55, 1.75)
-        text(s, x + 0.2, y + 0.2, 2.2, 0.7, [{"text": big, "size": 26, "bold": True, "color": col}], spacing=0)
-        text(s, x + 0.2, y + 0.9, 2.2, 0.8, [{"text": small, "size": 12, "color": INK}], spacing=0)
-    text(s, 7.3, 6.3, 5.4, 0.35, [{"text": "* Economic Survey 2025-26; PIB. ** 3 × RBI bank rate of 6.25%.",
+        x, y = 7.3 + (i % 2) * 2.75, 2.8 + (i // 2) * 1.75
+        box(s, x, y, 2.55, 1.58)
+        text(s, x + 0.2, y + 0.2, 2.2, 0.65, [{"text": big, "size": 27, "bold": True, "color": col}], spacing=0)
+        text(s, x + 0.2, y + 0.85, 2.2, 0.65, [{"text": small, "size": 12.5}], spacing=0)
+    text(s, 7.3, 6.33, 5.4, 0.3, [{"text": "Sources: Economic Survey 2025-26; PIB (Jun 2026); RBI Bank Rate 6.25% (4 Dec 2026) × 3.",
                                     "size": 10, "color": GREY}], spacing=0)
 
 
-def s_workflow(prs):
+def s_product(prs):
     s = content_slide(prs, "02", "PRODUCT IDEA")
-    text(s, 0.6, 2.3, 12.1, 0.5, [[("Vasooli is a recovery clerk that never forgets: ", {"bold": True, "color": NAVY}),
-                                   ("it reads the ledger, works out what the law says is owed, escalates politely → firmly → "
-                                    "legally, and stops for the owner before anything leaves.", {})]], size=15)
-    steps = [("TRIGGER", "Daily schedule or owner uploads the Tally export", MAROON),
-             ("1 · SCAN", "Read ledger, flag overdue invoices", NAVY),
-             ("2 · VERIFY", "Recompute s.16 interest in sandbox", NAVY),
-             ("3 · PLAN", "Pick next stage per invoice, never skip one", NAVY),
-             ("4 · DRAFT", "Reminder in English or Hindi", NAVY),
-             ("5 · APPROVE", "Agent pauses. Owner allows or denies", CRIMSON),
-             ("6 · SEND + REPORT", "Send, log, update memory, 2-min report", GREEN)]
-    w, gap, y = 1.5, 0.272, 3.1
-    for i, (h, d, col) in enumerate(steps):
+    question(s, "How does your product solve the problem?")
+    label(s, 0.6, 2.75, 3.0, "In one line", color=CRIMSON, size=11)
+    text(s, 2.25, 2.68, 10.4, 0.4, [[("Vasooli is an AI agent that chases late payments step by step, ", {"bold": True, "color": NAVY}),
+                                     ("and sends nothing until the owner approves.", {})]], size=15, spacing=0)
+    label(s, 0.6, 3.22, 4.0, "How a user uses it", color=CRIMSON, size=11)
+    legend(s, 6.75, 3.15)
+    steps = [("1. Upload ledger", "Tally / Excel export", CRIMSON),
+             ("2. Read & check", "overdue invoices, legal interest", NAVY),
+             ("3. Plan next step", "one stage at a time", NAVY),
+             ("4. Draft email", "English or Hindi", NAVY),
+             (None, None, CRIMSON),
+             ("6. Send & report", "logged; 2-minute report", NAVY)]
+    w, gap, y, h = 1.62, 0.474, 3.65, 1.08
+    for i, (t, sub, col) in enumerate(steps):
         x = 0.6 + i * (w + gap)
-        box(s, x, y, w, 1.75, fill=WHITE, line=col if col != NAVY else SAND)
-        pill(s, x + 0.1, y + 0.12, w - 0.2, 0.36, h, col, size=11)
-        text(s, x + 0.12, y + 0.6, w - 0.24, 1.1, [{"text": d, "size": 13}], spacing=0)
+        if t is None:
+            box(s, x - 0.08, y - 0.12, w + 0.16, h + 0.24, fill=col, line=None, shape=MSO_SHAPE.DIAMOND)
+            text(s, x, y, w, h, [{"text": "5. Owner", "bold": True, "size": 13, "color": WHITE},
+                                 {"text": "approves?", "bold": True, "size": 13, "color": WHITE}],
+                 align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, spacing=0)
+            dx = x
+        else:
+            node(s, x, y, w, h, t, sub, col)
         if i < len(steps) - 1:
-            a = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(x + w + 0.04), Inches(y + 0.78),
-                                   Inches(0.19), Inches(0.2))
-            a.fill.solid(); a.fill.fore_color.rgb = rgb(GREY); a.line.fill.background()
-    label(s, 0.6, 5.15, 6, "Escalation ladder (days overdue)", color=NAVY)
-    ladder = [("Day 1+  Gentle reminder", "auto only if owner enabled it", NAVY),
-              ("Day 15+  Firm reminder + interest", "owner approves", PINK),
-              ("Day 30+  Legal notice", "owner approves + types buyer name", CRIMSON),
-              ("Day 45+  ODR case pack", "agent prepares, owner files", MAROON)]
-    for i, (a, b, col) in enumerate(ladder):
+            arrow(s, x + w + 0.09, y + h / 2 - 0.12, gap - 0.18, 0.24)
+    text(s, dx + w + 0.02, y + 0.06, 0.5, 0.3, [{"text": "Yes", "bold": True, "size": 12, "color": GREEN}],
+         align=PP_ALIGN.CENTER, spacing=0)
+    arrow(s, dx + w / 2 - 0.12, y + h + 0.13, 0.24, 0.28, kind=MSO_SHAPE.DOWN_ARROW)
+    text(s, dx + w / 2 + 0.18, y + h + 0.11, 0.5, 0.3, [{"text": "No", "bold": True, "size": 12, "color": CRIMSON}], spacing=0)
+    box(s, dx - 0.15, y + h + 0.45, w + 0.3, 0.38, fill=BG, line=SAND, radius=0.3)
+    text(s, dx - 0.15, y + h + 0.45, w + 0.3, 0.38, [{"text": "Not sent · logged", "size": 12, "bold": True}],
+         align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, spacing=0)
+    label(s, 0.6, 5.62, 4.0, "Main features", color=CRIMSON, size=11)
+    feats = [("Legal interest calculator", "s.15 due date + s.16 interest"),
+             ("Reminders that escalate", "gentle → firm → legal notice"),
+             ("Owner approves every send", "nothing leaves without OK"),
+             ("Ready ODR case pack", "owner just files it")]
+    for i, (a, b) in enumerate(feats):
         x = 0.6 + i * 3.06
-        pill(s, x, 5.55, 2.9, 0.42, a, col, size=12)
-        text(s, x, 6.02, 2.9, 0.3, [{"text": b, "size": 12, "color": GREY}], align=PP_ALIGN.CENTER, spacing=0)
-
-
-def s_gates(prs):
-    s = content_slide(prs, "03", "HUMAN APPROVAL GATES")
-    text(s, 0.6, 2.25, 12.1, 0.45, [{"text": "Tool Approval (compulsory): every irreversible action and the exact point the agent pauses.",
-                                     "size": 15, "color": NAVY, "bold": True}])
-    cols = [(0.6, 3.3, "Action"), (3.95, 2.15, "Agent alone?"), (6.15, 6.55, "Exact pause point")]
-    rows = [
-        ("Read ledger, compute interest, plan", "Yes", "Read-only tools; no pause", GREEN),
-        ("Draft reminder / case pack", "Yes", "Nothing leaves the system", GREEN),
-        ("Send gentle reminder (stage 1)", "If owner opted in", "Before send_reminder, unless auto-send is on", PINK),
-        ("Send firm reminder + interest claim", "No", "Before send_reminder (write tool): owner sees draft → Allow / Deny", CRIMSON),
-        ("Send legal notice", "No", "Before send_legal_notice (destructive): Allow + owner types buyer name", CRIMSON),
-        ("File on MSME ODR / Samadhaan", "Never", "No tool exists. Agent hands over the case pack; owner files", MAROON),
-    ]
-    y = 2.72
-    for x, w, h in cols:
-        label(s, x + 0.15, y, w, h, color=GREY, size=11)
-    y += 0.32
-    for i, (a, g, p, col) in enumerate(rows):
-        box(s, 0.6, y, 12.1, 0.46, fill=WHITE if i % 2 == 0 else BG, line=SAND, radius=0.15)
-        text(s, 0.75, y, 3.2, 0.46, [{"text": a, "size": 13, "bold": True}], anchor=MSO_ANCHOR.MIDDLE, spacing=0)
-        pill(s, 4.05, y + 0.07, 1.85, 0.32, g, col, size=11)
-        text(s, 6.3, y, 6.3, 0.46, [{"text": p, "size": 13}], anchor=MSO_ANCHOR.MIDDLE, spacing=0)
-        y += 0.5
-    text(s, 0.6, y + 0.05, 12.1, 0.3, [[("Defence in depth: ", {"bold": True, "color": NAVY}),
-                                        ("send tools re-check the live ledger after approval (paid? stage skipped? name typed right?). "
-                                         "Every allow, deny and refusal goes to the audit log.", {})]],
-         size=12, color=GREY, spacing=0)
-
-
-def s_capabilities(prs):
-    s = content_slide(prs, "04", "TRUEFORGE CAPABILITY MAP")
-    caps = [
-        ("Tool Approval", "COMPULSORY", "Pause before send_reminder and send_legal_notice (see slide 03).",
-         "A wrong or stale message goes out. A legal notice can't be unsent."),
-        ("Sub-Agents", "", "Ledger agent → overdue list · Interest auditor → verified figures · Comms agent → EN/HI drafts · "
-                           "Case-pack agent → ODR pack.",
-         "One context juggles 500 invoices, the law and tone; figures and drafts get mixed up."),
-        ("Memory", "", "Stage last sent per invoice, buyer promises (\"paying on 20th\"), language preference, invoices on hold.",
-         "Next run re-sends the same reminder or skips straight to a notice. It escalates wrongly."),
-        ("Context Engineering", "", "Large Tool Results + Code Mode: a 5,000-row Tally export is summarised in the tool; "
-                                    "only overdue rows reach the model. Deferred tools keep Gmail/Sheets schemas out until needed.",
-         "The ledger floods the context window; the agent loses track of figures."),
-        ("MCP Tools & Skills", "", "Custom vasooli MCP server (8 tools) · Gmail MCP · Google Sheets MCP · "
-                                   "SKILL.md msmed-recovery (ss.15-18 rules + formula).",
-         "No way to read the ledger or send. If Gmail fails, drafts wait in the outbox and the report says so."),
-        ("Sandboxed Code Execution", "", "Interest auditor re-runs the s.16 formula from the skill in a Daytona sandbox and "
-                                         "compares with scan_ledger. Off by more than ₹1 → hold that invoice.",
-         "An LLM-typed number ends up in a legal claim. One wrong rupee loses credibility."),
-    ]
-    w, h = 3.9, 2.0
-    for i, (name, tag, where, fail) in enumerate(caps):
-        x, y = 0.6 + (i % 3) * (w + 0.215), 2.3 + (i // 3) * (h + 0.15)
-        box(s, x, y, w, h, fill=WHITE, line=CRIMSON if tag else SAND)
-        text(s, x + 0.18, y + 0.12, w - 0.36, 0.35, [[(name, {"bold": True, "size": 15, "color": NAVY}),
-                                                      (f"   {tag}" if tag else "", {"bold": True, "size": 10, "color": CRIMSON})]],
-             spacing=0)
-        text(s, x + 0.18, y + 0.5, w - 0.36, 1.5, [
-            [("Where: ", {"bold": True}), (where, {})],
-            [("Fails without: ", {"bold": True, "color": CRIMSON}), (fail, {})]], size=11.5, spacing=4)
-
-
-def s_arch(prs):
-    s = content_slide(prs, "05", "ARCHITECTURE & TECH STACK")
-    layers = [
-        ("INTERFACE", "TrueForge chat UI for the owner: approvals, Generative UI report cards · Round 2: WhatsApp", MAROON),
-        ("TRUEFORGE HARNESS", "Agent loop · sub-agents · memory · tool approval · compaction · scheduler (daily run)", CRIMSON),
-        ("MODELS", "Via TrueFoundry AI Gateway (OpenAI-compatible): free-tier model in Round 1; Indic model for Hindi; budgets + traces", PINK),
-        ("TOOLS & SKILLS", "vasooli MCP (Python) · Gmail MCP · Sheets MCP · SKILL.md msmed-recovery · Daytona sandbox", NAVY),
-        ("DATA", "Ledger CSV/XLSX (Tally export) · state.json memory · audit_log.jsonl · outbox · case packs", "4A5A80"),
-    ]
-    y = 2.35
-    for name, desc, col in layers:
-        box(s, 0.6, y, 7.6, 0.74, fill=col, line=None, radius=0.12)
-        text(s, 0.8, y, 1.9, 0.74, [{"text": name, "bold": True, "color": WHITE, "size": 12}], anchor=MSO_ANCHOR.MIDDLE, spacing=0)
-        text(s, 2.75, y, 5.35, 0.74, [{"text": desc, "color": WHITE, "size": 12}], anchor=MSO_ANCHOR.MIDDLE, spacing=0)
-        y += 0.83
-    box(s, 8.5, 2.35, 4.2, 4.06)
-    label(s, 8.75, 2.5, 3.8, "Declared")
-    text(s, 8.75, 2.88, 3.75, 3.5, [
-        [("Model: ", {"bold": True}), ("free-tier OpenAI-compatible model (e.g. Gemini Flash / Llama 3.3 on Groq). "
-                                       "Cheap and fast; figures never come from the model.", {})],
-        [("Core logic: ", {"bold": True}), ("Python 3, pandas, pytest (19 tests): deterministic s.15/s.16 engine.", {})],
-        [("Interface: ", {"bold": True}), ("TrueForge chat UI; Streamlit owner dashboard.", {})],
-        [("Data: ", {"bold": True}), ("synthetic ledger only (12 invoices, 7 buyers).", {})],
-        [("Deploy: ", {"bold": True}), ("local npx TrueForge now; hosted mode (Postgres) for pilots.", {})],
-    ], size=12, spacing=7)
-
-
-def s_failure(prs):
-    s = content_slide(prs, "06", "FAILURE DRILL")
-    fails = [
-        ("Messy or wrong ledger",
-         "Tally export has renamed or missing columns, or bad dates.",
-         "scan_ledger returns ok=false naming the missing fields. Agent stops before planning. Never guesses an amount.",
-         "Chat message asking for a corrected export + ledger_error in audit log."),
-        ("Stale plan: buyer paid meanwhile",
-         "Owner approves a firm reminder hours later, but payment came in.",
-         "Send tool re-reads the live ledger after approval and refuses. No embarrassing claim goes out.",
-         "Report section \"Blocked by safety checks\" with the reason."),
-        ("Wrong figure or model outage",
-         "LLM misstates the interest, or the model / gateway is down.",
-         "Drafts are built from tool facts. Sandbox recompute ≠ figure → invoice held. LLM down → fixed legal template.",
-         "Held invoices listed in the report; draft shows its source (llm/template)."),
-    ]
-    w = 3.9
-    for i, (t, what, does, finds) in enumerate(fails):
-        x = 0.6 + i * (w + 0.215)
-        box(s, x, 2.35, w, 3.45)
-        text(s, x + 0.2, 2.45, 0.9, 0.7, [{"text": f"0{i+1}", "size": 30, "bold": True, "color": CRIMSON}], spacing=0)
-        text(s, x + 1.0, 2.58, w - 1.15, 0.7, [{"text": t, "size": 15, "bold": True, "color": NAVY}], spacing=0)
-        text(s, x + 0.2, 3.35, w - 0.4, 3.0, [
-            {"text": what, "size": 12, "color": GREY},
-            [("Agent does: ", {"bold": True}), (does, {})],
-            [("Owner finds out: ", {"bold": True, "color": CRIMSON}), (finds, {})],
-        ], size=12.5, spacing=8)
-    box(s, 0.6, 5.95, 12.1, 0.55, fill=NAVY, line=None, radius=0.2)
-    text(s, 0.85, 5.95, 11.6, 0.55, [[("Every failure is visible: ", {"bold": True}),
-                                      ("the final report lists sent, held, blocked and refused items with reasons, so the owner "
-                                       "can act in under 2 minutes.", {})]], size=13, color=WHITE, anchor=MSO_ANCHOR.MIDDLE, spacing=0)
+        box(s, x, 5.95, 2.9, 0.6, fill=WHITE, line=SAND, radius=0.2)
+        text(s, x + 0.12, 5.95, 2.66, 0.6, [{"text": a, "bold": True, "size": 12.5, "color": NAVY},
+                                            {"text": b, "size": 11, "color": GREY}],
+             align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, spacing=0)
 
 
 def s_unique(prs):
-    s = content_slide(prs, "07", "HOW UNIQUE IS IT?")
-    label(s, 0.6, 2.3, 5.8, "What exists today", color=GREY)
-    exist = [("Tally / Khatabook / Vyapar reminders", "Polite nudges only. No due-date law, no interest, no escalation."),
-             ("Lawyers & collection agencies", "Cost money up front; not worth it for a ₹50,000 invoice."),
-             ("MSME Samadhaan / ODR portal", "The remedy exists, but the owner must build the case alone."),
-             ("TReDS invoice discounting", "Covers large registered buyers; the supplier pays the discount.")]
-    y = 2.7
-    for a, b in exist:
-        box(s, 0.6, y, 5.9, 0.82, fill=BG, line=SAND)
-        text(s, 0.8, y + 0.08, 5.5, 0.7, [{"text": a, "bold": True, "size": 13}, {"text": b, "size": 12, "color": GREY}],
-             spacing=2)
+    s = content_slide(prs, "03", "HOW UNIQUE IS IT?")
+    question(s, "What makes your idea different?")
+    label(s, 0.6, 2.8, 5.6, "What already exists, and where it falls short", color=GREY, size=11)
+    label(s, 7.05, 2.8, 5.6, "What we do differently or better", color=CRIMSON, size=11)
+    exist = [("Reminder apps (Tally, Khatabook, Vyapar)", "Polite nudges only. No legal interest, no escalation."),
+             ("Lawyers and collection agencies", "Too costly for a ₹50,000 invoice."),
+             ("MSME Samadhaan / ODR portal", "The remedy exists, but the owner must build the case alone.")]
+    better = [("Applies the law exactly", "Calculates s.15 due dates and s.16 interest to the paisa, tested."),
+              ("Follows up on its own", "One step at a time, a week apart; the owner approves every claim."),
+              ("Ends with a ready case", "If the buyer still doesn't pay, the ODR case pack is ready to file.")]
+    y = 3.15
+    for (a1, b1), (a2, b2) in zip(exist, better):
+        box(s, 0.6, y, 5.65, 0.95, fill=BG, line=SAND)
+        text(s, 0.8, y, 5.3, 0.95, [{"text": a1, "bold": True, "size": 13.5}, {"text": b1, "size": 12.5, "color": GREY}],
+             anchor=MSO_ANCHOR.MIDDLE, spacing=2)
+        arrow(s, 6.38, y + 0.36, 0.5, 0.24, color=CRIMSON)
+        box(s, 7.05, y, 5.65, 0.95, fill=WHITE, line=CRIMSON)
+        text(s, 7.25, y, 5.3, 0.95, [{"text": a2, "bold": True, "size": 13.5, "color": CRIMSON}, {"text": b2, "size": 12.5}],
+             anchor=MSO_ANCHOR.MIDDLE, spacing=2)
+        y += 1.12
+
+
+def s_techstack(prs):
+    s = content_slide(prs, "04", "TECH STACK")
+    question(s, "What will you build it with?")
+    layers = [("OWNER", "TrueForge chat in a browser", CRIMSON, "chat"),
+              ("TRUEFORGE AGENT", "Gemini plans and calls tools; pauses for approval", NAVY, "MCP over HTTP"),
+              ("VASOOLI MCP SERVER", "Python · 9 tools (3 send tools, each gated)", "4A5A80", "reads / writes"),
+              ("DATA", "Ledger · memory · audit log · outbox", GREY, None)]
+    y = 2.85
+    for name, desc, col, link in layers:
+        box(s, 0.6, y, 6.0, 0.6, fill=col, line=None, radius=0.14)
+        text(s, 0.78, y, 2.1, 0.6, [{"text": name, "bold": True, "size": 12, "color": WHITE}], anchor=MSO_ANCHOR.MIDDLE, spacing=0)
+        text(s, 2.85, y, 3.7, 0.6, [{"text": desc, "size": 12, "color": WHITE}], anchor=MSO_ANCHOR.MIDDLE, spacing=0)
+        if link:
+            arrow(s, 3.5, y + 0.63, 0.22, 0.27, kind=MSO_SHAPE.DOWN_ARROW)
+            text(s, 3.85, y + 0.62, 2.7, 0.3, [{"text": link, "size": 11, "color": GREY, "bold": True}], spacing=0)
         y += 0.92
-    label(s, 6.9, 2.3, 5.8, "What Vasooli does differently")
-    diff = [("Uses the law, exactly", "Computes s.15 due dates and s.16 compound interest to the rupee, tested and sandbox-checked."),
-            ("Escalates like a clerk", "Never forgets a follow-up, never skips a stage, remembers promises."),
-            ("Asks before it acts", "Owner approves every money claim and notice; the agent can't file at all."),
-            ("Ends with a ready case", "If the buyer ignores it all, the ODR pack is already prepared.")]
-    y = 2.7
-    for a, b in diff:
-        box(s, 6.9, y, 5.8, 0.82, fill=WHITE, line=CRIMSON)
-        text(s, 7.1, y + 0.08, 5.4, 0.7, [{"text": a, "bold": True, "size": 13, "color": CRIMSON},
-                                          {"text": b, "size": 12}], spacing=2)
-        y += 0.92
+    blocks = [("Frontend, backend and database", [
+                  [("Frontend: ", {"bold": True}), ("TrueForge chat UI; Streamlit owner dashboard", {})],
+                  [("Backend: ", {"bold": True}), ("Python MCP server + TrueForge agent harness", {})],
+                  [("Database: ", {"bold": True}), ("ledger CSV/Excel, memory JSON, audit log", {})]]),
+              ("AI / ML, APIs and tools", [
+                  [("AI: ", {"bold": True}), ("Gemini 3.5 Flash-Lite as the agent's brain (free tier)", {})],
+                  [("Exact maths: ", {"bold": True}), ("Python + pandas, 22 tests (never the AI)", {})],
+                  [("Round 2: ", {"bold": True}), ("TrueFoundry AI Gateway, Gmail / WhatsApp APIs", {})]]),
+              ("Where we'll deploy it", [
+                  [("Today: ", {"bold": True}), ("runs locally (TrueForge via npx + Python)", {})],
+                  [("Pilot: ", {"bold": True}), ("TrueForge hosted mode (Docker + Postgres) on a cloud server", {})]])]
+    y = 2.85
+    for head, body in blocks:
+        h = 0.36 + 0.26 * len(body) + 0.1
+        box(s, 7.0, y, 5.7, h, fill=WHITE, line=SAND)
+        label(s, 7.2, y + 0.1, 5.3, head, color=CRIMSON, size=11)
+        text(s, 7.2, y + 0.36, 5.35, h - 0.36, body, size=12, spacing=1)
+        y += h + 0.11
+
+
+
+
+def s_gates(prs):
+    s = content_slide(prs, "05", "HUMAN APPROVAL GATES")
+    text(s, 0.6, 2.25, 12.1, 0.4, [{"text": "The agent pauses before anything that can't be undone. These are the exact stop points.",
+                                    "size": 15, "color": NAVY, "bold": True}], spacing=0)
+    heads = [(0.6, "Action"), (4.35, "Who decides"), (7.05, "Where the agent stops")]
+    for x, h in heads:
+        label(s, x + 0.15, 2.8, 3.5, h, color=GREY, size=11)
+    rows = [("Read ledger, calculate, plan, draft", "Agent alone", "Doesn't stop: nothing leaves the system", GREEN),
+            ("Gentle reminder (day 1+)", "Owner*", "Before send_gentle_reminder", PINK),
+            ("Firm reminder with interest (day 15+)", "Owner", "Before send_reminder: owner sees the full email", CRIMSON),
+            ("Legal notice (day 30+)", "Owner + typed name", "Before send_legal_notice: owner types the buyer's name", CRIMSON),
+            ("File the case on MSME ODR (day 45+)", "Owner only", "Agent can't file: it only prepares the case pack", MAROON)]
+    y = 3.12
+    for i, (a, who, where, col) in enumerate(rows):
+        box(s, 0.6, y, 12.1, 0.5, fill=WHITE if i % 2 == 0 else BG, line=SAND, radius=0.15)
+        text(s, 0.75, y, 3.6, 0.5, [{"text": a, "size": 13.5, "bold": True}], anchor=MSO_ANCHOR.MIDDLE, spacing=0)
+        pill(s, 4.45, y + 0.08, 2.35, 0.34, who, col, size=11.5)
+        text(s, 7.2, y, 5.4, 0.5, [{"text": where, "size": 13.5}], anchor=MSO_ANCHOR.MIDDLE, spacing=0)
+        y += 0.56
+    text(s, 0.6, y + 0.05, 12.1, 0.62, [
+        [("Second check after approval: ", {"bold": True, "color": NAVY}),
+         ("the send tool re-reads the ledger and refuses if the invoice was paid, the step was already sent, "
+          "the last reminder was under 7 days ago, or the typed name is wrong. Every send and refusal is logged.", {})],
+        {"text": "* Gentle reminders can go automatically only if the owner switches on auto-send.", "size": 11, "color": GREY}],
+        size=12.5, spacing=3)
+
+
+def s_capabilities(prs):
+    s = content_slide(prs, "06", "TRUEFORGE CAPABILITY MAP")
+    caps = [
+        ("Tool Approval", True, "Pauses before every send; the owner sees the email and clicks Approve.",
+         "A claim or legal notice can't be unsent."),
+        ("MCP Tools & Skills", True, "Vasooli MCP server: 9 tools (6 read-only, 3 send). Skill: msmed-recovery rules.",
+         "The agent can't read the ledger or send anything."),
+        ("Memory", True, "Remembers what was sent and when; enforces one stage at a time and a 7-day wait.",
+         "It would re-send the same reminder or skip a step."),
+        ("Context Engineering", True, "Tools return only overdue rows, not the whole ledger; compaction and large-result handling are on.",
+         "A big Tally export would flood the model."),
+        ("Sub-Agents", False, "One sub-agent per buyer for large ledgers. Today: the 7 interest checks run in parallel.",
+         "One long context mixes up buyers and figures."),
+        ("Sandboxed Code", False, "Re-run the interest formula in a Daytona sandbox. Today: the verify_interest tool does this check.",
+         "An AI-typed number could reach a legal claim."),
+    ]
+    w, h = 3.9, 1.98
+    for i, (name, built, what, fail) in enumerate(caps):
+        x, y = 0.6 + (i % 3) * (w + 0.215), 2.3 + (i // 3) * (h + 0.15)
+        box(s, x, y, w, h, fill=WHITE, line=CRIMSON if i == 0 else SAND)
+        text(s, x + 0.18, y + 0.14, w - 1.4, 0.35, [{"text": name, "bold": True, "size": 15, "color": NAVY}], spacing=0)
+        tag(s, x + w - 1.2, y + 0.17, built)
+        text(s, x + 0.18, y + 0.58, w - 0.36, 1.4, [
+            [("What: ", {"bold": True}), (what, {})],
+            [("Without it: ", {"bold": True, "color": CRIMSON}), (fail, {})]], size=12, spacing=5)
+
+
+def s_failure(prs):
+    s = content_slide(prs, "07", "FAILURE DRILL")
+    heads = [(0.6, "What goes wrong"), (4.75, "What the agent does"), (8.75, "How the owner knows")]
+    for x, h in heads:
+        label(s, x + 0.15, 2.3, 3.8, h, color=GREY, size=11)
+    rows = [("Broken ledger file", "a column is missing or renamed",
+             "Stops, names the missing column, asks for a corrected file. Sends nothing.", "Message in the chat (shown in our demo)"),
+            ("Buyer paid before approval", "the plan is out of date",
+             "The send tool re-reads the ledger and refuses to send.", "\"Blocked\" section in the report"),
+            ("AI model down or wrong number", "outage, or a figure doesn't match",
+             "Falls back to the fixed legal template; holds any figure that doesn't match.", "Held items listed in the report")]
+    y = 2.65
+    for i, (t, sub, does, knows) in enumerate(rows):
+        box(s, 0.6, y, 12.1, 0.98, fill=WHITE, line=SAND, radius=0.1)
+        pill(s, 0.75, y + 0.31, 0.42, 0.36, str(i + 1), CRIMSON, size=13)
+        text(s, 1.3, y + 0.1, 3.3, 0.8, [{"text": t, "bold": True, "size": 14, "color": NAVY},
+                                         {"text": sub, "size": 11.5, "color": GREY}], anchor=MSO_ANCHOR.MIDDLE, spacing=1)
+        arrow(s, 4.45, y + 0.39, 0.22, 0.2)
+        text(s, 4.8, y + 0.1, 3.55, 0.8, [{"text": does, "size": 13}], anchor=MSO_ANCHOR.MIDDLE, spacing=0)
+        arrow(s, 8.5, y + 0.39, 0.22, 0.2)
+        text(s, 8.85, y + 0.1, 3.75, 0.8, [{"text": knows, "size": 13}], anchor=MSO_ANCHOR.MIDDLE, spacing=0)
+        y += 1.1
+    box(s, 0.6, 6.0, 12.1, 0.5, fill=NAVY, line=None, radius=0.2)
+    text(s, 0.85, 6.0, 11.6, 0.5, [[("Rule: ", {"bold": True}),
+                                    ("when unsure, the agent stops and tells the owner. It never guesses an amount.", {})]],
+         size=13.5, color=WHITE, anchor=MSO_ANCHOR.MIDDLE, spacing=0)
 
 
 def s_feasibility(prs):
     s = content_slide(prs, "08", "FEASIBILITY, RISKS & COST")
-    box(s, 0.6, 2.3, 3.9, 4.15, fill=WHITE, line=GREEN)
-    label(s, 0.8, 2.42, 3.5, "Built and working today", color=GREEN)
-    text(s, 0.8, 2.8, 3.55, 3.6, [
-        "✓ s.15/s.16 engine, 19 passing tests",
-        "✓ vasooli MCP server: 8 tools, approval labels",
-        "✓ TrueForge agent + SKILL.md",
-        "✓ EN/HI drafts, audit log, simulated outbox",
-        "✓ ODR case pack (MD + JSON)",
-    ], size=12.5, spacing=5)
-    box(s, 0.8, 4.65, 3.5, 1.05, fill=BG, line=SAND)
-    text(s, 0.95, 4.72, 3.25, 0.95, [{"text": "Final report on sample data", "bold": True, "size": 11, "color": NAVY},
-                                      {"text": "7 overdue · ₹29.2 L principal · ₹96,000 interest · 6 decisions waiting, "
-                                               "biggest first", "size": 11}], spacing=2)
-    text(s, 0.8, 5.78, 3.55, 0.6, [{"text": f"Repo: {TEAM['repo']}", "size": 11, "color": GREY},
-                                   {"text": f"Demo: {TEAM['video']}", "size": 11, "color": GREY}], spacing=1)
-    box(s, 4.72, 2.3, 3.9, 4.15)
-    label(s, 4.92, 2.42, 3.5, "Round 2 · 30 hours", color=NAVY)
-    plan = [("0-8h", "Real Gmail + Sheets MCP, OAuth"), ("8-16h", "Sub-agents + sandbox interest audit"),
-            ("16-22h", "Memory of promises + daily schedule"), ("22-28h", "Hindi via Indic model; cite Act sections"),
-            ("28-30h", "Failure drills + demo")]
-    y = 2.85
-    for t, d in plan:
-        pill(s, 4.92, y, 0.95, 0.34, t, NAVY, size=11)
-        text(s, 5.97, y - 0.03, 2.55, 0.62, [{"text": d, "size": 12}], spacing=0)
-        y += 0.7
-    box(s, 8.84, 2.3, 3.86, 4.15)
-    label(s, 9.04, 2.42, 3.5, "Risks · Cost · Rollout")
-    text(s, 9.04, 2.8, 3.5, 3.6, [
-        [("Legal accuracy: ", {"bold": True}), ("rules live in one tested module + versioned SKILL.md; "
-                                                "\"not legal advice\" on every pack.", {})],
-        [("Buyer relationship: ", {"bold": True}), ("approval gates, polite first stage.", {})],
-        [("Privacy: ", {"bold": True}), ("runs locally; ledger never leaves except approved emails.", {})],
-        [("Cost: ", {"bold": True}), ("~20-30 model calls per run; ₹0 on free tier, a few rupees on paid models.", {})],
-        [("First users: ", {"bold": True}), ("10 Udyam suppliers in a Bhubaneswar industrial estate.", {})],
-    ], size=11.5, spacing=5)
+    cols = [(0.6, "Built and tested today", GREEN, "✓", [
+                "Interest + due-date engine, 22 tests",
+                "Vasooli MCP server, 9 tools",
+                "TrueForge agent with live approval",
+                "Memory: one step at a time, 7-day wait",
+                "Case pack + owner dashboard"]),
+            (4.72, "Round 2 plan (30 hours)", NAVY, "→", [
+                "0-8 h: real Gmail + WhatsApp sending",
+                "8-16 h: sub-agents + sandbox check",
+                "16-22 h: remember promises, daily run",
+                "22-28 h: Hindi model, cite the Act",
+                "28-30 h: failure tests, final demo"]),
+            (8.84, "Risks and cost", CRIMSON, "•", [
+                "Legal: one tested rules module",
+                "Every pack says \"not legal advice\"",
+                "Customers: polite first, owner approves",
+                "Privacy: runs locally, synthetic data",
+                "Cost: ₹0 on free tier, 30-80 s a run"])]
+    for x, head, col, mark, items in cols:
+        box(s, x, 2.3, 3.88, 3.25, fill=WHITE, line=col)
+        label(s, x + 0.2, 2.45, 3.5, head, color=col)
+        text(s, x + 0.2, 2.9, 3.55, 2.6, [[(mark + "  ", {"bold": True, "color": col}), (it, {})] for it in items],
+             size=13, spacing=8)
+    box(s, 0.6, 5.72, 12.1, 0.8, fill=NAVY, line=None, radius=0.18)
+    text(s, 0.85, 5.72, 5.9, 0.8, [{"text": "Working prototype today", "bold": True, "size": 14.5},
+                                   {"text": "TrueForge agent + live approval + failure handling", "size": 12, "color": "D6DCEA"}],
+         color=WHITE, anchor=MSO_ANCHOR.MIDDLE, spacing=1)
+    if TEAM.get("video") and not TEAM["video"].startswith("["):
+        link_button(s, 6.75, 5.82, 3.15, 0.6, "▶  Watch demo (1:39)", TEAM["video"], url_of(TEAM["video"]), CRIMSON, size=12.5)
+    link_button(s, 10.05, 5.82, 2.5, 0.6, "GitHub code", TEAM["repo"].replace("github.com/", ""), url_of(TEAM["repo"]),
+                WHITE, color=NAVY, size=12.5)
 
 
 def s_team(s):
@@ -399,6 +458,9 @@ def s_team(s):
                 if sh.name.startswith(prefix):
                     sh._element.getparent().remove(sh._element)
             continue
+        for r in paras[0].runs:  # "MEMBER 2 (OPTIONAL)" -> "MEMBER 2": the slot is filled
+            r.text = r.text.replace(" (OPTIONAL)", "").replace("(OPTIONAL)", "")
+
         def put(i, txt):
             runs = paras[i].runs
             runs[-1].text = runs[-1].text + " " + txt if txt else runs[-1].text
@@ -420,7 +482,7 @@ def main():
     s_team(slides[5])
     sldIdLst = prs.slides._sldIdLst
     old = list(sldIdLst)
-    for f in (s_problem, s_workflow, s_gates, s_capabilities, s_arch, s_failure, s_unique, s_feasibility):
+    for f in (s_problem, s_product, s_unique, s_techstack, s_gates, s_capabilities, s_failure, s_feasibility):
         f(prs)
     # Remove guidance slides 2-5 and the organisers' contact slide 7 (after adding, so part names don't collide).
     for i in (1, 2, 3, 4, 6):

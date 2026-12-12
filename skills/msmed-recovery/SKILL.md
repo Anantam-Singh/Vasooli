@@ -44,7 +44,8 @@ def interest(p, due, as_of, bank_rate):
 | 3 | 30+ | Legal notice | Owner approval + owner types buyer name |
 | 4 | 45+ | ODR / Samadhaan case pack | Agent prepares; **owner files** |
 
-Never skip a stage. Never file on the ODR portal. Never invent amounts, dates or sections.
+Never skip a stage, and wait at least 7 days after a reminder before escalating that invoice.
+Never file on the ODR portal. Never invent amounts, dates or sections.
 
 ## Citing
 Firm reminder: "Sections 15 and 16 of the MSMED Act, 2006". Legal notice: "Sections 15-18" and the

@@ -26,6 +26,8 @@ STAGE_LABEL = {
 
 # Days overdue at which each stage becomes due.
 THRESHOLDS = [(1, Stage.GENTLE), (15, Stage.FIRM), (30, Stage.LEGAL_NOTICE), (45, Stage.ODR_PACK)]
+# Minimum gap between two reminders on one invoice, so the buyer has time to respond.
+COOLDOWN_DAYS = 7
 
 
 @dataclass(frozen=True)
@@ -100,14 +102,14 @@ TEMPLATES = {
         "Dear {buyer},\n\nInvoice {invoice} ({outstanding}) was due on {due_date} and remains unpaid "
         "after {days_late} days.\n\n{supplier} is a registered micro/small enterprise ({udyam}). Under "
         "Sections 15 and 16 of the MSMED Act, 2006, payments delayed beyond the agreed period (maximum "
-        "45 days) attract compound interest with monthly rests at three times the RBI bank rate "
-        "(currently {rate} p.a.). Interest accrued so far is {interest}, making the amount due {total}.\n\n"
+        "45 days) attract compound interest with monthly rests at three times the RBI bank rate, "
+        "which is {rate} p.a. at present. Interest accrued so far is {interest}, making the amount due {total}.\n\n"
         "Please clear the dues within 7 days to avoid further escalation.\n\nRegards,\n{supplier}",
     ),
     ("en", Stage.LEGAL_NOTICE): (
         "Legal notice under the MSMED Act, 2006: Invoice {invoice}",
         "To,\n{buyer}\n\nSubject: Notice for recovery of {total} under Sections 15-18 of the MSMED Act, 2006\n\n"
-        "1. Our client/We, {supplier} (Udyam {udyam}), supplied goods/services against invoice {invoice} "
+        "1. We, {supplier} (Udyam {udyam}), supplied goods/services against invoice {invoice} "
         "dated {invoice_date}.\n2. Payment of {outstanding} fell due on {due_date} and is unpaid for "
         "{days_late} days despite reminders.\n3. Statutory compound interest at {rate} p.a. with monthly rests "
         "amounts to {interest} as of today.\n4. You are called upon to pay {total} within 15 days of this "
