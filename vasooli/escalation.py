@@ -1,0 +1,159 @@
+"""Escalation ladder, approval-gate policy and message drafting."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import IntEnum
+
+from . import llm
+from .config import Settings
+
+
+class Stage(IntEnum):
+    NONE = 0
+    GENTLE = 1        # polite reminder
+    FIRM = 2          # cites MSMED Act and the interest owed
+    LEGAL_NOTICE = 3  # formal notice before ODR filing
+    ODR_PACK = 4      # agent prepares the case; the owner files it
+
+
+STAGE_LABEL = {
+    Stage.GENTLE: "Gentle reminder",
+    Stage.FIRM: "Firm reminder (interest claim)",
+    Stage.LEGAL_NOTICE: "Legal notice",
+    Stage.ODR_PACK: "ODR / Samadhaan case pack",
+}
+
+# Days overdue at which each stage becomes due.
+THRESHOLDS = [(1, Stage.GENTLE), (15, Stage.FIRM), (30, Stage.LEGAL_NOTICE), (45, Stage.ODR_PACK)]
+
+
+@dataclass(frozen=True)
+class Gate:
+    needs_approval: bool
+    needs_typed_confirm: bool
+    agent_may_execute: bool
+    reason: str
+
+
+def gate_for(stage: Stage, s: Settings) -> Gate:
+    if stage == Stage.GENTLE:
+        return Gate(not s.auto_send_gentle, False, True,
+                    "Low-risk nudge. Sent automatically only if the owner turned on auto-send.")
+    if stage == Stage.FIRM:
+        return Gate(True, False, True, "Puts a money claim in writing to a customer.")
+    if stage == Stage.LEGAL_NOTICE:
+        return Gate(True, True, True, "Can end the business relationship. Owner must type the buyer's name.")
+    return Gate(True, True, False, "Legal proceeding under the owner's login. Vasooli only prepares the pack.")
+
+
+def next_stage(days_late: int, last_sent: int) -> Stage:
+    target = Stage.NONE
+    for days, stage in THRESHOLDS:
+        if days_late >= days:
+            target = stage
+    # Never skip a step: escalate at most one stage beyond what was last sent.
+    return Stage(min(target, last_sent + 1)) if target > last_sent else Stage.NONE
+
+
+def _inr(x: float) -> str:
+    """Indian digit grouping: 12,34,567.89"""
+    neg = x < 0
+    whole, frac = f"{abs(x):.2f}".split(".")
+    if len(whole) > 3:
+        head, tail = whole[:-3], whole[-3:]
+        groups = []
+        while len(head) > 2:
+            groups.insert(0, head[-2:])
+            head = head[:-2]
+        if head:
+            groups.insert(0, head)
+        whole = ",".join(groups + [tail])
+    return f"{'-' if neg else ''}₹{whole}.{frac}"
+
+
+def _facts(row, s: Settings) -> dict:
+    return {
+        "supplier": s.supplier_name,
+        "udyam": s.supplier_udyam,
+        "buyer": row["buyer_name"],
+        "invoice": row["invoice_no"],
+        "invoice_date": row["invoice_date"].strftime("%d %b %Y"),
+        "due_date": row["due_date"].strftime("%d %b %Y"),
+        "days_late": int(row["days_late"]),
+        "outstanding": _inr(row["outstanding"]),
+        "interest": _inr(row["interest"]),
+        "total": _inr(row["total_claim"]),
+        "rate": f"{s.statutory_rate_pct:.2f}%",
+    }
+
+
+TEMPLATES = {
+    ("en", Stage.GENTLE): (
+        "Payment reminder: Invoice {invoice}",
+        "Dear {buyer},\n\nA friendly reminder that invoice {invoice} dated {invoice_date} for {outstanding} "
+        "was due on {due_date} and is now {days_late} days overdue.\n\nWe'd be grateful if you could arrange "
+        "payment at the earliest. Please ignore this if already paid.\n\nRegards,\n{supplier}",
+    ),
+    ("en", Stage.FIRM): (
+        "Overdue payment and statutory interest: Invoice {invoice}",
+        "Dear {buyer},\n\nInvoice {invoice} ({outstanding}) was due on {due_date} and remains unpaid "
+        "after {days_late} days.\n\n{supplier} is a registered micro/small enterprise ({udyam}). Under "
+        "Sections 15 and 16 of the MSMED Act, 2006, payments delayed beyond the agreed period (maximum "
+        "45 days) attract compound interest with monthly rests at three times the RBI bank rate "
+        "(currently {rate} p.a.). Interest accrued so far is {interest}, making the amount due {total}.\n\n"
+        "Please clear the dues within 7 days to avoid further escalation.\n\nRegards,\n{supplier}",
+    ),
+    ("en", Stage.LEGAL_NOTICE): (
+        "Legal notice under the MSMED Act, 2006: Invoice {invoice}",
+        "To,\n{buyer}\n\nSubject: Notice for recovery of {total} under Sections 15-18 of the MSMED Act, 2006\n\n"
+        "1. Our client/We, {supplier} (Udyam {udyam}), supplied goods/services against invoice {invoice} "
+        "dated {invoice_date}.\n2. Payment of {outstanding} fell due on {due_date} and is unpaid for "
+        "{days_late} days despite reminders.\n3. Statutory compound interest at {rate} p.a. with monthly rests "
+        "amounts to {interest} as of today.\n4. You are called upon to pay {total} within 15 days of this "
+        "notice, failing which a reference will be filed before the Micro and Small Enterprises Facilitation "
+        "Council through the MSME ODR portal, without further notice.\n\n{supplier}",
+    ),
+    ("hi", Stage.GENTLE): (
+        "भुगतान अनुस्मारक: बिल {invoice}",
+        "प्रिय {buyer},\n\nविनम्र अनुस्मारक: {invoice_date} का बिल {invoice} ({outstanding}) {due_date} को देय था "
+        "और अब {days_late} दिन से बकाया है।\n\nकृपया जल्द से जल्द भुगतान की व्यवस्था करें। यदि भुगतान हो चुका है तो "
+        "इस संदेश को अनदेखा करें।\n\nधन्यवाद,\n{supplier}",
+    ),
+    ("hi", Stage.FIRM): (
+        "बकाया भुगतान एवं वैधानिक ब्याज: बिल {invoice}",
+        "प्रिय {buyer},\n\nबिल {invoice} ({outstanding}) {due_date} को देय था और {days_late} दिन बाद भी बकाया है।\n\n"
+        "{supplier} एक पंजीकृत सूक्ष्म/लघु उद्यम ({udyam}) है। MSMED अधिनियम, 2006 की धारा 15 और 16 के अनुसार, "
+        "तय अवधि (अधिकतम 45 दिन) के बाद भुगतान पर RBI बैंक दर के तीन गुना (अभी {rate} वार्षिक) पर मासिक "
+        "चक्रवृद्धि ब्याज देय होता है। अब तक का ब्याज {interest} है, कुल देय राशि {total}।\n\n"
+        "कृपया 7 दिनों के भीतर भुगतान करें।\n\nधन्यवाद,\n{supplier}",
+    ),
+}
+
+
+SYSTEM_PROMPT = (
+    "You draft payment-recovery messages for an Indian micro/small business. Use only the facts given; "
+    "never invent amounts, dates or legal sections. Keep it short, professional and firm in proportion to "
+    "the stage. Output the subject on the first line prefixed 'Subject: ', then a blank line, then the body."
+)
+
+
+def draft(row, stage: Stage, s: Settings, lang: str = "en") -> tuple[str, str, str]:
+    """Return (subject, body, source) where source is 'llm' or 'template'."""
+    facts = _facts(row, s)
+    key = (lang, stage) if (lang, stage) in TEMPLATES else ("en", stage)
+    if key not in TEMPLATES:
+        raise ValueError(f"No message for stage {stage}; use casepack for ODR.")
+    subj_t, body_t = TEMPLATES[key]
+    subject, body = subj_t.format(**facts), body_t.format(**facts)
+
+    language = "Hindi (Devanagari)" if lang == "hi" else "English"
+    prompt = (
+        f"Stage: {STAGE_LABEL[stage]}. Language: {language}.\nFacts: {facts}\n"
+        f"Reference draft (improve wording, keep every fact identical):\nSubject: {subject}\n\n{body}"
+    )
+    out = llm.complete(SYSTEM_PROMPT, prompt)
+    if out and out.startswith("Subject:"):
+        first, _, rest = out.partition("\n")
+        return first.removeprefix("Subject:").strip(), rest.strip(), "llm"
+    return subject, body, "template"
