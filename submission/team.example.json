@@ -1,0 +1,10 @@
+{
+  "team_name": "Your Registered Team Name",
+  "college": "BIT Mesra",
+  "members": [
+    {"role": "TEAM LEAD", "name": "Prakhar", "email": "you@example.com", "phone": "9xxxxxxxxx", "year": "3rd"},
+    {"role": "MEMBER 1", "name": "Teammate Name", "email": "mate@example.com", "phone": "9xxxxxxxxx", "year": "3rd"}
+  ],
+  "repo": "github.com/<you>/vasooli",
+  "video": "<YouTube/Drive link>"
+}
