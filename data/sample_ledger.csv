@@ -1,0 +1,13 @@
+invoice_no,buyer_name,buyer_type,buyer_email,buyer_phone,invoice_date,acceptance_date,agreed_credit_days,amount,amount_paid,last_stage_sent
+SSF/26-27/101,Kalinga Infra Projects Pvt Ltd,private,accounts@kalingainfra.example,9437000001,05-07-2026,08-07-2026,30,485000,0,2
+SSF/26-27/108,Kalinga Infra Projects Pvt Ltd,private,accounts@kalingainfra.example,9437000001,02-08-2026,04-08-2026,30,312500,100000,1
+SSF/26-27/115,Utkal Power Corporation Ltd,state_psu,finance@utkalpower.example,9437000002,20-08-2026,25-08-2026,60,1240000,0,1
+SSF/26-27/121,Mahanadi Builders,private,mahanadibuilders@example.com,9437000003,15-09-2026,15-09-2026,,96000,0,0
+SSF/26-27/124,Konark Fabrication Works,private,konarkfab@example.com,9437000004,01-10-2026,03-10-2026,45,178000,0,0
+SSF/26-27/130,Eastern Rail Components Ltd,cpse,payables@erc.example,9437000005,10-10-2026,14-10-2026,45,655000,0,1
+SSF/26-27/133,Mahanadi Builders,private,mahanadibuilders@example.com,9437000003,28-10-2026,28-10-2026,15,54000,0,0
+SSF/26-27/137,Puri Hotels and Resorts,private,ap@purihotels.example,9437000006,05-11-2026,06-11-2026,30,82000,82000,0
+SSF/26-27/140,Konark Fabrication Works,private,konarkfab@example.com,9437000004,12-11-2026,12-11-2026,30,140000,0,0
+SSF/26-27/142,Cuttack Steel Traders,private,cuttacksteel@example.com,9437000007,20-11-2026,22-11-2026,30,226000,0,0
+SSF/26-27/146,Utkal Power Corporation Ltd,state_psu,finance@utkalpower.example,9437000002,01-12-2026,03-12-2026,45,905000,0,0
+SSF/26-27/149,Bhubaneswar Smart Interiors,private,bsi@example.com,9437000008,08-12-2026,10-12-2026,30,64000,0,0
