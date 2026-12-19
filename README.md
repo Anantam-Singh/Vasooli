@@ -1,15 +1,19 @@
 # ₹ Vasooli
 
-> **Branch `ai-for-bharat`: the AI for Bharat edition** (sub-track FinTech & Financial Inclusion). It adds
-> consent per purpose, PII redaction, Odia, a basic-phone SMS/IVR channel with offline sync, assisted
-> mode, Account Aggregator / GST / Udyam adapters and a tamper-evident audit log. The pillar-by-pillar
-> design is in **[BHARAT.md](BHARAT.md)**. The Agentic AI x TrueFoundry submission lives on `main` / `round2`.
+> **Branch `both-tracks`: both submissions in one codebase.** Nothing from either track is left out.
+>
+> | Track | What it adds | Read |
+> |---|---|---|
+> | **Web2: Agentic AI x TrueFoundry** | TrueForge agent over an MCP server, TrueFoundry AI Gateway with model fallback, sub-agents that check figures per buyer, sandboxed interest check, approval checkpoints, real email | [What's new for Round 2](#whats-new-for-round-2), [trueforge/SETUP.md](trueforge/SETUP.md) |
+> | **AI for Bharat** (FinTech & Financial Inclusion) | Consent per purpose and DPDP rights, PII redaction, Hindi and Odia across every page, spoken phone line (IVR), basic-phone SMS with offline sync, assisted mode, Account Aggregator / GST / Udyam adapters, tamper-evident log, failure drills, district view | [BHARAT.md](BHARAT.md) |
+>
+> Single-track branches: `round2` (Agentic AI) and `ai-for-bharat` (AI for Bharat). `main` is the Round 1 submission.
 
 An agent that recovers delayed payments for Indian micro and small enterprises using the
 MSMED Act, 2006, and asks the owner before every step that can't be undone.
 
 Team **OutLiars** (Prakhar Agnihotri, Anantam Singh, Mohit Kumar Sharma, Ayush Soni), BIT Mesra · Code Relay 5.0, IIT Bhubaneswar ·
-Web2 track: Agentic AI x TrueFoundry.
+Tracks: Web2 Agentic AI x TrueFoundry, and AI for Bharat.
 
 **Demo video (1:39):** https://youtu.be/xWVytZcyUB8
 
