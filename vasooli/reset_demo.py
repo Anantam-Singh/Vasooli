@@ -1,6 +1,7 @@
 """Reset demo state: python -m vasooli.reset_demo
 
-Clears what Vasooli wrote while running (memory, audit log, outbox, case packs).
+Clears what Vasooli wrote while running (memory incl. payments and holds, audit log, outbox, case packs,
+daily reports).
 Never touches the ledger.
 """
 
@@ -12,9 +13,9 @@ from .config import DATA_DIR
 def main() -> None:
     for name in ("state.json", "audit_log.jsonl"):
         (DATA_DIR / name).unlink(missing_ok=True)
-    for name in ("outbox", "casepacks"):
+    for name in ("outbox", "casepacks", "reports"):
         shutil.rmtree(DATA_DIR / name, ignore_errors=True)
-    print("Demo state cleared: memory, audit log, outbox and case packs.")
+    print("Demo state cleared: memory (sent, payments, holds), audit log, outbox, case packs, reports.")
 
 
 if __name__ == "__main__":

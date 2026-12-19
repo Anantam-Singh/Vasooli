@@ -1,9 +1,10 @@
-"""Approval decisions, simulated outbox and the audit log."""
+"""Approval decisions, sending (simulated or real SMTP), shared memory and the audit log."""
 
 from __future__ import annotations
 
 import json
 import re
+import smtplib
 from datetime import datetime
 from email.message import EmailMessage
 from pathlib import Path
@@ -16,18 +17,66 @@ STATE_FILE = DATA_DIR / "state.json"   # memory shared by the agent and the dash
 
 
 def load_state() -> dict:
-    """What was sent per invoice: {"sent": {invoice_no: {"stage": int, "at": iso-datetime}}}."""
-    if STATE_FILE.exists():
-        return json.loads(STATE_FILE.read_text(encoding="utf-8"))
-    return {"sent": {}}
+    """Memory shared by the agent, the dashboard and the daily run.
+
+    sent:     {invoice_no: {"stage": int, "at": iso}}         last reminder Vasooli sent
+    payments: {invoice_no: [{"amount", "on", "ref", "at"}]}   payments the owner confirmed
+    holds:    {invoice_no: {"until": date|None, "reason", "at"}}  promise to pay / dispute: no escalation
+    """
+    st = json.loads(STATE_FILE.read_text(encoding="utf-8")) if STATE_FILE.exists() else {}
+    for k in ("sent", "payments", "holds"):
+        st.setdefault(k, {})
+    return st
+
+
+def _save(st: dict) -> None:
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    STATE_FILE.write_text(json.dumps(st, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def _now() -> str:
+    return datetime.now().isoformat(timespec="seconds")
 
 
 def record_sent(invoice_no: str, stage: int) -> None:
     st = load_state()
-    st.setdefault("sent", {})[str(invoice_no)] = {"stage": int(stage),
-                                                 "at": datetime.now().isoformat(timespec="seconds")}
-    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    STATE_FILE.write_text(json.dumps(st, indent=2, ensure_ascii=False), encoding="utf-8")
+    st["sent"][str(invoice_no)] = {"stage": int(stage), "at": _now()}
+    _save(st)
+
+
+def record_payment(invoice_no: str, amount: float, on: str, ref: str = "") -> float:
+    """Add a confirmed payment; returns the total recorded for the invoice."""
+    st = load_state()
+    st["payments"].setdefault(str(invoice_no), []).append(
+        {"amount": round(float(amount), 2), "on": on, "ref": ref, "at": _now()})
+    _save(st)
+    return round(sum(p["amount"] for p in st["payments"][str(invoice_no)]), 2)
+
+
+def paid_via_vasooli(invoice_no: str) -> float:
+    return round(sum(p["amount"] for p in load_state()["payments"].get(str(invoice_no), [])), 2)
+
+
+def set_hold(invoice_no: str, until: str | None, reason: str) -> None:
+    st = load_state()
+    st["holds"][str(invoice_no)] = {"until": until, "reason": reason, "at": _now()}
+    _save(st)
+
+
+def clear_hold(invoice_no: str) -> None:
+    st = load_state()
+    st["holds"].pop(str(invoice_no), None)
+    _save(st)
+
+
+def active_hold(invoice_no: str, as_of) -> dict | None:
+    """The hold on an invoice if it still applies on as_of (a hold with no date lasts until cleared)."""
+    h = load_state()["holds"].get(str(invoice_no))
+    if not h:
+        return None
+    if h.get("until") and datetime.strptime(h["until"], "%Y-%m-%d").date() < as_of:
+        return None
+    return h
 
 
 def log_event(event: str, **fields) -> dict:
@@ -45,13 +94,46 @@ def read_log(limit: int = 50) -> list[dict]:
     return [json.loads(l) for l in reversed(lines)]
 
 
-def send_simulated(sender: str, to: str, subject: str, body: str, invoice_no: str, stage: int) -> Path:
-    """Write the approved message as an .eml file instead of sending it."""
-    OUTBOX.mkdir(parents=True, exist_ok=True)
+def _message(sender: str, to: str, subject: str, body: str) -> EmailMessage:
     msg = EmailMessage()
     msg["From"], msg["To"], msg["Subject"] = sender, to or "unknown@buyer.example", subject
     msg.set_content(body)
+    return msg
+
+
+def send_simulated(sender: str, to: str, subject: str, body: str, invoice_no: str, stage: int) -> Path:
+    """Write the approved message as an .eml file instead of sending it."""
+    OUTBOX.mkdir(parents=True, exist_ok=True)
     safe = re.sub(r"[^A-Za-z0-9_-]", "_", str(invoice_no))
     path = OUTBOX / f"{datetime.now():%Y%m%d-%H%M%S}_{safe}_stage{stage}.eml"
-    path.write_bytes(bytes(msg))
+    path.write_bytes(bytes(_message(sender, to, subject, body)))
     return path
+
+
+def deliver(s, to: str, subject: str, body: str, invoice_no: str, stage: int) -> dict:
+    """Send an approved message. Always keeps an .eml copy in the outbox.
+
+    simulate (default): .eml only.
+    smtp: real email. With VASOOLI_REDIRECT_TO set (demo mode) every message goes to that inbox, with
+    the real buyer named in the subject. Without it, only allowlisted addresses receive mail.
+    Raises PermissionError when a real send isn't allowed, so the caller can refuse and log it.
+    """
+    path = send_simulated(s.supplier_email, to, subject, body, invoice_no, stage)
+    if s.send_mode != "smtp":
+        return {"mode": "simulated", "outbox": path.name, "delivered_to": None}
+    if not (s.smtp_user and s.smtp_password):
+        raise PermissionError("SMTP mode is on but VASOOLI_SMTP_USER / VASOOLI_SMTP_PASSWORD are not set.")
+    if s.redirect_to:
+        rcpt, subj = s.redirect_to, f"[demo → {to}] {subject}"
+    elif to.lower() in s.email_allowlist:
+        rcpt, subj = to, subject
+    else:
+        raise PermissionError(f"{to} is not in VASOOLI_EMAIL_ALLOWLIST; real email not sent.")
+    msg = _message(s.smtp_user, rcpt, subj, body)
+    msg["Reply-To"] = s.supplier_email
+    msg["X-Vasooli-Invoice"] = str(invoice_no)
+    with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=30) as smtp:
+        smtp.starttls()
+        smtp.login(s.smtp_user, s.smtp_password)
+        smtp.send_message(msg)
+    return {"mode": "smtp", "outbox": path.name, "delivered_to": rcpt}

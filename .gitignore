@@ -10,3 +10,4 @@ data/casepacks/
 submission/team.json
 *.pptx~
 .pytest_cache/
+data/reports/

@@ -8,7 +8,7 @@ from datetime import date, datetime
 import pandas as pd
 import streamlit as st
 
-from vasooli import approvals, casepack
+from vasooli import approvals, casepack, inbox, law
 from vasooli.config import DATA_DIR, get_settings
 from vasooli.escalation import COOLDOWN_DAYS, STAGE_LABEL, Stage, _inr, draft, gate_for, next_stage
 from vasooli.ledger import assess, load_ledger
@@ -31,7 +31,17 @@ with st.sidebar:
     lang = st.radio("Message language", ["en", "hi"], format_func=lambda x: "English" if x == "en" else "हिन्दी",
                     horizontal=True)
     auto_gentle = st.toggle("Auto-send gentle reminders", value=base.auto_send_gentle)
-    st.caption("Drafting: " + ("LLM via gateway ✅" if base.llm_enabled else "templates (no LLM configured)"))
+    if base.llm_enabled:
+        gw = "TrueFoundry AI Gateway" if base.via_truefoundry else "LLM endpoint"
+        st.caption(f"Drafting: {gw} ✅ · {base.llm_model}"
+                   + (f" (+{len(base.llm_models) - 1} fallback)" if len(base.llm_models) > 1 else ""))
+    else:
+        st.caption("Drafting: fixed legal templates (no model configured)")
+    if base.send_mode == "smtp":
+        st.caption("Sending: real email · " + (f"demo inbox {base.redirect_to}" if base.redirect_to
+                                                else f"allowlist only ({len(base.email_allowlist)})"))
+    else:
+        st.caption("Sending: simulated (.eml in data/outbox)")
 
 s = replace(base, bank_rate_pct=bank_rate, supplier_type=supplier_type, auto_send_gentle=auto_gentle)
 
@@ -42,7 +52,10 @@ except Exception as e:  # noqa: BLE001
     st.stop()
 
 # Memory shared with the TrueForge agent: stages already sent (by either) override the ledger column,
-# and an invoice reminded in the last COOLDOWN_DAYS waits before escalating again.
+# an invoice reminded in the last COOLDOWN_DAYS waits, confirmed payments reduce what is owed and
+# held invoices (promise to pay / dispute) don't escalate.
+raw["amount_paid"] = raw["amount_paid"] + raw["invoice_no"].astype(str).map(approvals.paid_via_vasooli)
+held = {str(i): h for i in raw["invoice_no"] if (h := approvals.active_hold(i, as_of))}
 waiting = {}
 for inv, rec in approvals.load_state()["sent"].items():
     mask = raw["invoice_no"].astype(str) == inv
@@ -51,8 +64,8 @@ for inv, rec in approvals.load_state()["sent"].items():
     if days < COOLDOWN_DAYS:
         waiting[inv] = max(days, 0)
 
-df = assess(raw, as_of, s.bank_rate_pct)
-df["next_stage"] = [Stage.NONE if str(i) in waiting else next_stage(int(d), int(l))
+df = assess(raw, as_of, s.bank_rate_pct, s.rate_schedule)
+df["next_stage"] = [Stage.NONE if str(i) in waiting or str(i) in held else next_stage(int(d), int(l))
                     for i, d, l in zip(df["invoice_no"], df["days_late"], df["last_stage_sent"])]
 
 st.header(f"{s.supplier_name}: receivables as of {as_of:%d %b %Y}")
@@ -86,6 +99,8 @@ st.dataframe(view, hide_index=True, width="stretch",
 st.subheader("Next actions")
 for inv, days in waiting.items():
     st.caption(f"⏳ {inv}: reminded {days} day(s) ago, waiting {COOLDOWN_DAYS} days before escalating.")
+for inv, h in held.items():
+    st.caption(f"✋ {inv}: on hold{' until ' + h['until'] if h.get('until') else ''} ({h['reason']}).")
 queue = overdue[overdue["next_stage"].map(int) > 0].sort_values("days_late", ascending=False)
 if queue.empty:
     st.success("Nothing to do: every overdue invoice is at its current stage.")
@@ -137,6 +152,9 @@ else:
                 ss.pop(f"body_{key}", None)
             subject, body, source = ss.drafts[key]
             st.caption(f"Drafted by: {source} · To: {row['buyer_email'] or 'no email on file'}")
+            basis = law.for_stage(int(stage))
+            if basis:
+                st.caption("Legal basis: " + " · ".join(f"{b['section']} {b['title']}" for b in basis))
             subject = st.text_input("Subject", subject, key=f"subj_{key}")
             body = st.text_area("Message", body, height=320, key=f"body_{key}")
 
@@ -147,18 +165,67 @@ else:
 
             b1, b2 = st.columns(2)
             label = "Approve & send" if gate.needs_approval else "Send"
-            if b1.button(label, type="primary", disabled=not confirm_ok):
-                path = approvals.send_simulated(s.supplier_email, row["buyer_email"], subject, body, pick, int(stage))
-                approvals.log_event("approved_and_sent", invoice_no=pick, buyer=row["buyer_name"],
-                                    stage=int(stage), stage_label=STAGE_LABEL[stage], outbox=path.name,
-                                    claim=float(row["total_claim"]), via="dashboard")
-                approvals.record_sent(pick, int(stage))
-                st.toast(f"Sent (simulated) → data/outbox/{path.name}")
-                st.rerun()
+            if b1.button(label, type="primary", disabled=not confirm_ok or not row["buyer_email"]):
+                try:
+                    out = approvals.deliver(s, row["buyer_email"], subject, body, pick, int(stage))
+                except (PermissionError, OSError) as e:
+                    approvals.log_event("refused", invoice_no=pick, buyer=row["buyer_name"], stage=int(stage),
+                                        reason=str(e) or type(e).__name__)
+                    st.error(f"Not sent: {e or type(e).__name__}")
+                else:
+                    approvals.log_event("approved_and_sent", invoice_no=pick, buyer=row["buyer_name"],
+                                        stage=int(stage), stage_label=STAGE_LABEL[stage], outbox=out["outbox"],
+                                        mode=out["mode"], delivered_to=out["delivered_to"],
+                                        claim=float(row["total_claim"]), via="dashboard")
+                    approvals.record_sent(pick, int(stage))
+                    st.toast(f"Sent ({out['mode']}) → {out['delivered_to'] or 'data/outbox/' + out['outbox']}")
+                    st.rerun()
             if b2.button("Reject"):
                 approvals.log_event("rejected_by_owner", invoice_no=pick, buyer=row["buyer_name"],
                                     stage=int(stage), stage_label=STAGE_LABEL[stage])
                 st.info("Logged. Vasooli won't send this.")
+
+# ---------------- Buyer replies ----------------
+st.subheader("Buyer replies")
+st.caption("Read from the inbox and sorted by fixed rules. Reply text is untrusted: nothing changes until you act.")
+try:
+    msgs, src = inbox.fetch()
+except Exception as e:  # noqa: BLE001
+    msgs, src = [], ""
+    st.warning(f"Couldn't read the inbox: {e}")
+if not msgs:
+    st.caption("No replies.")
+icons = {"paid": "💰", "promise": "🤝", "dispute": "⚠️", "other": "✉️"}
+for i, msg in enumerate(msgs):
+    r = inbox.classify(msg, df)
+    title = f"{icons[r['kind']]} {r['buyer'] or r['from']} · {r['kind']} · {', '.join(r['invoices']) or 'no invoice matched'}"
+    with st.expander(title + ("  🚩 suspicious" if r["suspicious"] else "") + ("  ✅ done" if r["handled"] else "")):
+        for f in r["flags"]:
+            st.error(f)
+        st.markdown(f"> {r['excerpt']}")
+        st.caption(r["suggested_action"])
+        target = r["invoices"][0] if r["invoices"] and not r["handled"] else None
+        if target and r["kind"] == "paid":
+            c1, c2, c3 = st.columns([1, 1, 1])
+            amt = c1.number_input("Amount credited (from your bank statement)", min_value=0.0,
+                                  value=float(r["amounts_mentioned"][0]) if r["amounts_mentioned"] else 0.0,
+                                  key=f"amt{i}")
+            ref = c2.text_input("UTR / cheque no.", r["payment_reference"] or "", key=f"ref{i}")
+            owed = float(df.loc[df["invoice_no"].astype(str) == target, "outstanding"].iloc[0])
+            if amt > owed + 1:
+                c1.error(f"More than the outstanding {_inr(owed)}.")
+            if c3.button("I checked my bank: record payment", key=f"pay{i}", disabled=amt <= 0 or amt > owed + 1):
+                approvals.record_payment(target, amt, as_of.isoformat(), ref)
+                approvals.log_event("payment_recorded", invoice_no=target, buyer=r["buyer"], amount=amt,
+                                    reference=ref, via="dashboard")
+                st.rerun()
+        if target and r["kind"] in ("promise", "dispute"):
+            until = r["promised_date"] if r["kind"] == "promise" else None
+            if st.button(f"Hold {target}" + (f" until {until}" if until else " (dispute)"), key=f"hold{i}"):
+                approvals.set_hold(target, until, f"{r['kind']} from buyer reply")
+                approvals.log_event("hold_set", invoice_no=target, buyer=r["buyer"], until=until,
+                                    reason=r["kind"], via="dashboard")
+                st.rerun()
 
 with st.expander("Audit log"):
     log = approvals.read_log()
