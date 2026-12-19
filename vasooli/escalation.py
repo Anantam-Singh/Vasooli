@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 from urllib.parse import quote, urlencode
 
-from . import llm
+from . import consent, llm, privacy
 from .config import Settings
 
 
@@ -144,8 +144,25 @@ TEMPLATES = {
         "चक्रवृद्धि ब्याज देय होता है। अब तक का ब्याज {interest} है, कुल देय राशि {total}।\n\n"
         "कृपया 7 दिनों के भीतर भुगतान करें।\n\nधन्यवाद,\n{supplier}",
     ),
+    # Odia (Odisha pilot). Drafted for the prototype; have a native speaker review before real use.
+    ("or", Stage.GENTLE): (
+        "ଦେୟ ସ୍ମାରକ: ବିଲ୍ {invoice}",
+        "ପ୍ରିୟ {buyer},\n\n{invoice_date} ତାରିଖର ବିଲ୍ {invoice} ({outstanding}) {due_date} ସୁଦ୍ଧା ଦେୟ ଥିଲା ଏବଂ "
+        "ଏବେ {days_late} ଦିନ ହେଲା ବକେୟା ଅଛି।\n\nଦୟାକରି ଶୀଘ୍ର ଦେୟ ପ୍ରଦାନର ବ୍ୟବସ୍ଥା କରନ୍ତୁ। ଯଦି ଦେୟ ହୋଇସାରିଛି, "
+        "ଏହି ସନ୍ଦେଶକୁ ଅଣଦେଖା କରନ୍ତୁ।\n\nଧନ୍ୟବାଦ,\n{supplier}",
+    ),
+    ("or", Stage.FIRM): (
+        "ବକେୟା ଦେୟ ଓ ବୈଧାନିକ ସୁଧ: ବିଲ୍ {invoice}",
+        "ପ୍ରିୟ {buyer},\n\nବିଲ୍ {invoice} ({outstanding}) {due_date} ସୁଦ୍ଧା ଦେୟ ଥିଲା ଏବଂ {days_late} ଦିନ ପରେ ମଧ୍ୟ "
+        "ବକେୟା ଅଛି।\n\n{supplier} ଏକ ପଞ୍ଜୀକୃତ ଅତିକ୍ଷୁଦ୍ର/କ୍ଷୁଦ୍ର ଉଦ୍ୟୋଗ ({udyam})। MSMED ଅଧିନିୟମ, 2006ର ଧାରା 15 ଓ 16 "
+        "ଅନୁସାରେ, ସ୍ଥିର ଅବଧି (ସର୍ବାଧିକ 45 ଦିନ) ପରେ ଦେୟ ଉପରେ RBI ବ୍ୟାଙ୍କ ହାରର ତିନି ଗୁଣ (ବର୍ତ୍ତମାନ ବାର୍ଷିକ {rate}) "
+        "ହାରରେ ମାସିକ ଚକ୍ରବୃଦ୍ଧି ସୁଧ ଦେୟ। ଏପର୍ଯ୍ୟନ୍ତ ସୁଧ {interest}, ମୋଟ ଦେୟ {total}।\n\n"
+        "ଦୟାକରି 7 ଦିନ ମଧ୍ୟରେ ଦେୟ ପ୍ରଦାନ କରନ୍ତୁ।\n\nଧନ୍ୟବାଦ,\n{supplier}",
+    ),
 }
 
+
+LANG_NAME = {"en": "English", "hi": "Hindi (Devanagari)", "or": "Odia (Odia script)"}
 
 SYSTEM_PROMPT = (
     "You draft payment-recovery messages for an Indian micro/small business. Use only the facts given; "
@@ -163,15 +180,20 @@ def draft(row, stage: Stage, s: Settings, lang: str = "en") -> tuple[str, str, s
     subj_t, body_t = TEMPLATES[key]
     subject, body = subj_t.format(**facts), body_t.format(**facts)
 
-    language = "Hindi (Devanagari)" if lang == "hi" else "English"
+    language = LANG_NAME.get(lang, "English")
     prompt = (
         f"Stage: {STAGE_LABEL[stage]}. Language: {language}.\nFacts: {facts}\n"
-        f"Reference draft (improve wording, keep every fact identical):\nSubject: {subject}\n\n{body}"
+        f"Reference draft (improve wording, keep every fact and every [TOKEN] identical):\nSubject: {subject}\n\n{body}"
     )
-    out = llm.complete(SYSTEM_PROMPT, prompt, purpose="draft",
-                       metadata={"stage": int(stage), "lang": lang})
+    # Privacy: only with the owner's ai_drafting consent, and only with names/contacts/IDs replaced by tokens.
+    out, mapping = None, {}
+    if consent.has("ai_drafting"):
+        safe_prompt, mapping = privacy.redact(prompt, [facts["buyer"], facts["supplier"]])
+        out = llm.complete(SYSTEM_PROMPT, safe_prompt, purpose="draft",
+                           metadata={"stage": int(stage), "lang": lang})
     source = "template"
     if out and out.startswith("Subject:"):
+        out = privacy.restore(out, mapping)
         first, _, rest = out.partition("\n")
         new_subject, new_body = first.removeprefix("Subject:").strip(), rest.strip()
         # Guard: the model may reword but must keep every figure. Otherwise use the template.
@@ -180,6 +202,6 @@ def draft(row, stage: Stage, s: Settings, lang: str = "en") -> tuple[str, str, s
             subject, body, source = new_subject, new_body, f"llm:{llm.LAST_CALL.get('model')}"
     link = upi_link(row, s, with_interest=stage > Stage.GENTLE)
     if link:
-        pay = "UPI से तुरंत भुगतान करें" if lang == "hi" else "Pay now by UPI"
+        pay = {"hi": "UPI से तुरंत भुगतान करें", "or": "UPI ରେ ତୁରନ୍ତ ଦେୟ ଦିଅନ୍ତୁ"}.get(lang, "Pay now by UPI")
         body += f"\n\n{pay} ({facts['total'] if stage > Stage.GENTLE else facts['outstanding']}): {link}"
     return subject, body, source

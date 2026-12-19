@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import smtplib
@@ -79,12 +80,39 @@ def active_hold(invoice_no: str, as_of) -> dict | None:
     return h
 
 
+def _digest(entry: dict) -> str:
+    body = {k: v for k, v in entry.items() if k != "hash"}
+    return hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True, default=str).encode()).hexdigest()
+
+
 def log_event(event: str, **fields) -> dict:
+    """Append to the audit log. Each entry carries the previous entry's hash (tamper-evident chain)."""
     AUDIT_LOG.parent.mkdir(parents=True, exist_ok=True)
-    entry = {"ts": datetime.now().isoformat(timespec="seconds"), "event": event, **fields}
+    prev = "0" * 64
+    if AUDIT_LOG.exists():
+        lines = AUDIT_LOG.read_text(encoding="utf-8").splitlines()
+        if lines:
+            prev = json.loads(lines[-1]).get("hash", prev)
+    entry = {"ts": datetime.now().isoformat(timespec="seconds"), "event": event, **fields, "prev": prev}
+    entry = json.loads(json.dumps(entry, ensure_ascii=False, default=str))
+    entry["hash"] = _digest(entry)
     with AUDIT_LOG.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(entry, ensure_ascii=False, default=str) + "\n")
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
     return entry
+
+
+def verify_log() -> dict:
+    """Re-walk the chain. Any edited, deleted or reordered line breaks it at that point."""
+    if not AUDIT_LOG.exists():
+        return {"ok": True, "entries": 0}
+    prev = "0" * 64
+    lines = AUDIT_LOG.read_text(encoding="utf-8").splitlines()
+    for i, line in enumerate(lines, 1):
+        e = json.loads(line)
+        if e.get("prev") != prev or e.get("hash") != _digest(e):
+            return {"ok": False, "entries": len(lines), "broken_at_line": i}
+        prev = e["hash"]
+    return {"ok": True, "entries": len(lines)}
 
 
 def read_log(limit: int = 50) -> list[dict]:
