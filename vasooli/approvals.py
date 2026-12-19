@@ -24,9 +24,10 @@ def load_state() -> dict:
     payments: {invoice_no: [{"amount", "on", "ref", "at"}]}   payments the owner confirmed
     holds:    {invoice_no: {"until": date|None, "reason", "at"}}  promise to pay / dispute: no escalation
     filings:  {buyer: {"filed_on", "reference", "mediation_due", "at"}}  ODR cases the owner filed
+    retry:    {"invoice:stage": {...}}   approved messages the mail server didn't take; retried with back-off
     """
     st = json.loads(STATE_FILE.read_text(encoding="utf-8")) if STATE_FILE.exists() else {}
-    for k in ("sent", "payments", "holds", "filings"):
+    for k in ("sent", "payments", "holds", "filings", "retry"):
         st.setdefault(k, {})
     return st
 
@@ -192,3 +193,38 @@ def filing_status(as_of: date) -> list[dict]:
                     "next_step": "Mediation running; reply to the Council's notices." if left > 0 else
                     "90-day mediation limit (s.18(3A)) has passed: ask the MSEFC to take up arbitration."})
     return out
+
+
+# ---------- delivery retries (mail server down) ----------
+# An approved message that couldn't be delivered is never recorded as sent. It waits here and is tried again
+# after 5 min, 30 min, 2 h and 12 h. Every retry re-runs the safety checks (paid since? on hold? consent?),
+# so a stale approval never goes out. After the last attempt it is marked failed and the owner is told.
+RETRY_BACKOFF_MIN = (5, 30, 120, 720)
+
+
+def queue_retry(invoice_no: str, stage: int, subject: str, body: str, error: str, now: datetime | None = None) -> dict:
+    from datetime import timedelta
+    now = now or datetime.now()
+    st = load_state()
+    key = f"{invoice_no}:{int(stage)}"
+    item = st["retry"].get(key) or {"invoice_no": invoice_no, "stage": int(stage), "subject": subject, "body": body,
+                                    "attempts": 0, "queued_at": now.isoformat(timespec="seconds"), "status": "waiting"}
+    item["attempts"] += 1
+    item["last_error"] = error[:200]
+    if item["attempts"] > len(RETRY_BACKOFF_MIN):
+        item.update(status="failed", next_try=None)
+    else:
+        item["next_try"] = (now + timedelta(minutes=RETRY_BACKOFF_MIN[item["attempts"] - 1])).isoformat(timespec="seconds")
+    st["retry"][key] = item
+    _save(st)
+    return item
+
+
+def retry_items() -> list[dict]:
+    return list(load_state()["retry"].values())
+
+
+def drop_retry(invoice_no: str, stage: int) -> None:
+    st = load_state()
+    st["retry"].pop(f"{invoice_no}:{int(stage)}", None)
+    _save(st)

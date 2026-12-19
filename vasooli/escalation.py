@@ -205,8 +205,12 @@ def draft(row, stage: Stage, s: Settings, lang: str = "en") -> tuple[str, str, s
     out, mapping = None, {}
     if consent.has("ai_drafting"):
         safe_prompt, mapping = privacy.redact(prompt, [facts["buyer"], facts["supplier"]])
-        out = llm.complete(SYSTEM_PROMPT, safe_prompt, purpose="draft",
-                           metadata={"stage": int(stage), "lang": lang})
+        try:   # any failure on the AI side means the fixed legal template, never a crash
+            out = llm.complete(SYSTEM_PROMPT, safe_prompt, purpose="draft",
+                               metadata={"stage": int(stage), "lang": lang})
+        except Exception as e:  # noqa: BLE001
+            llm.LAST_CALL.update(model=None, errors=[f"{type(e).__name__}: {e}"[:200]])
+            out = None
     source = "template"
     if out and out.startswith("Subject:"):
         out = privacy.restore(out, mapping)

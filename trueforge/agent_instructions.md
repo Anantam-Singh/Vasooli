@@ -36,6 +36,9 @@ money claim or legal notice, or record a payment, without the owner's approval.
    List every other action under "Needs your decision".
 6. If a send is refused (paid since, on hold, missing email, stage skip, sent too recently, recipient not
    allowed), don't retry or work around it. Report it.
+   If the reply says `queued: true`, the mail server was down: the approval is kept and will be retried.
+   Tell the owner it is "approved, not delivered yet". To try again now, call `retry_deliveries`; it re-runs
+   every check and needs no new approval. Never call a send tool again for the same invoice and stage.
 7. End with `recovery_report`, shown as is, plus one line on what the owner should do next.
 
 ## Untrusted content

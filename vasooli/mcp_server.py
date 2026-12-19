@@ -402,7 +402,8 @@ def acceptance_proof(invoice_no: str) -> dict:
 
 # ---------- gated tools (TrueForge pauses before these) ----------
 
-def _send(invoice_no: str, stage: int, subject: str, body: str, as_of: str | None) -> dict:
+def _send(invoice_no: str, stage: int, subject: str, body: str, as_of: str | None,
+          via: str = "trueforge_agent", retry: bool = False) -> dict:
     d = _as_of(as_of)
     df, s = _assessed(d)
     row = _row(df, invoice_no)
@@ -435,14 +436,44 @@ def _send(invoice_no: str, stage: int, subject: str, body: str, as_of: str | Non
         out = approvals.deliver(s, row["buyer_email"], subject, body, invoice_no, stage)
     except PermissionError as e:
         return refuse(str(e))
-    except OSError as e:  # SMTP down, bad login: nothing was delivered, so nothing is recorded as sent
-        return refuse(f"Email could not be delivered ({type(e).__name__}). Not recorded as sent.")
+    except OSError as e:  # mail server down: nothing was delivered, so nothing is recorded as sent
+        item = approvals.queue_retry(invoice_no, stage, subject, body, f"{type(e).__name__}: {e}")
+        approvals.log_event("send_failed_will_retry" if item["status"] == "waiting" else "send_gave_up",
+                            invoice_no=invoice_no, buyer=row["buyer_name"], stage=stage, attempts=item["attempts"],
+                            next_try=item.get("next_try"), error=type(e).__name__)
+        return {"ok": False, "sent": False, "queued": item["status"] == "waiting", "attempts": item["attempts"],
+                "next_try": item.get("next_try"),
+                "reason": (f"Mail server unreachable ({type(e).__name__}). Not sent; will retry at {item['next_try']}."
+                           if item["status"] == "waiting" else
+                           f"Mail server unreachable after {item['attempts']} attempts. Gave up; tell the owner.")}
+    approvals.drop_retry(invoice_no, stage)
     approvals.record_sent(invoice_no, stage)
-    approvals.log_event("sent", invoice_no=invoice_no, buyer=row["buyer_name"], stage=stage,
-                        stage_label=STAGE_LABEL[Stage(stage)], outbox=out["outbox"], mode=out["mode"],
-                        delivered_to=out["delivered_to"], via="trueforge_agent")
+    approvals.log_event("sent_after_retry" if retry else "sent", invoice_no=invoice_no, buyer=row["buyer_name"],
+                        stage=stage, stage_label=STAGE_LABEL[Stage(stage)], outbox=out["outbox"], mode=out["mode"],
+                        delivered_to=out["delivered_to"], via=via)
     return {"ok": True, "sent": True, "to": row["buyer_email"], "mode": out["mode"],
             "delivered_to": out["delivered_to"], "outbox_file": f"data/outbox/{out['outbox']}"}
+
+
+@mcp.tool(annotations=WRITE)
+def retry_deliveries(as_of: str | None = None, force: bool = False) -> dict:
+    """Try again to deliver approved messages the mail server didn't take (only those whose retry time has come,
+    or all with force=True). Every safety check runs again; a message that is no longer right (paid since, on
+    hold, consent withdrawn) is dropped, not sent. Needs no new approval: the owner already approved each one.
+    """
+    now = datetime.now()
+    out = []
+    for it in approvals.retry_items():
+        if it["status"] != "waiting" or (not force and it["next_try"] and datetime.fromisoformat(it["next_try"]) > now):
+            continue
+        r = _send(it["invoice_no"], it["stage"], it["subject"], it["body"], as_of, via="retry", retry=True)
+        if not r["sent"] and not r.get("queued") and "attempts" not in r:   # a safety check refused it
+            approvals.drop_retry(it["invoice_no"], it["stage"])
+            approvals.log_event("retry_cancelled", invoice_no=it["invoice_no"], stage=it["stage"], reason=r["reason"])
+        out.append({"invoice_no": it["invoice_no"], "stage": it["stage"], **{k: r.get(k) for k in
+                    ("sent", "queued", "reason", "next_try")}})
+    return {"ok": True, "tried": out, "still_waiting": [i for i in approvals.retry_items() if i["status"] == "waiting"],
+            "failed": [i for i in approvals.retry_items() if i["status"] == "failed"]}
 
 
 @mcp.tool(annotations=WRITE)
