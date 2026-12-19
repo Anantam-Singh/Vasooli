@@ -11,3 +11,7 @@ submission/team.json
 *.pptx~
 .pytest_cache/
 data/reports/
+data/consent.json
+data/sms_queue.jsonl
+data/sms_log.jsonl
+data/sms_outbox/

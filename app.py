@@ -1,4 +1,4 @@
-"""Vasooli prototype UI. Run: streamlit run app.py"""
+"""Vasooli, AI for Bharat edition. Run: streamlit run app.py (extra pages: Consent, Basic phone, Bank & records)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from datetime import date, datetime
 import pandas as pd
 import streamlit as st
 
-from vasooli import approvals, casepack, inbox, law
+from vasooli import approvals, casepack, consent, inbox, interop, law, privacy, sms
 from vasooli.config import DATA_DIR, get_settings
 from vasooli.escalation import COOLDOWN_DAYS, STAGE_LABEL, Stage, _inr, draft, gate_for, next_stage
 from vasooli.ledger import assess, load_ledger
@@ -22,19 +22,23 @@ base = get_settings()
 with st.sidebar:
     st.title("₹ Vasooli")
     st.caption("Recovers delayed payments for micro & small enterprises under the MSMED Act.")
+    role = st.radio("I am", ["owner", "sahayak"], horizontal=True,
+                    format_func=lambda r: "Owner / मालिक" if r == "owner" else "Sahayak / सहायक (assisted)",
+                    help="Sahayak: a CSC operator or accountant helping the owner. Sees masked contacts and "
+                         "can prepare everything, but approvals come from the owner's own phone.")
     upload = st.file_uploader("Ledger (CSV or Excel export from Tally)", type=["csv", "xlsx", "xls"])
     as_of = st.date_input("As of", value=date.today())
     bank_rate = st.number_input("RBI Bank Rate (%)", value=base.bank_rate_pct, step=0.25,
                                 help="Statutory interest = 3x this, compounded monthly.")
     supplier_type = st.selectbox("Your enterprise", ["micro", "small", "medium"],
                                  index=["micro", "small", "medium"].index(base.supplier_type))
-    lang = st.radio("Message language", ["en", "hi"], format_func=lambda x: "English" if x == "en" else "हिन्दी",
-                    horizontal=True)
+    lang = st.radio("Message language", ["en", "hi", "or"], horizontal=True,
+                    format_func=lambda x: {"en": "English", "hi": "हिन्दी", "or": "ଓଡ଼ିଆ"}[x])
     auto_gentle = st.toggle("Auto-send gentle reminders", value=base.auto_send_gentle)
-    if base.llm_enabled:
-        gw = "TrueFoundry AI Gateway" if base.via_truefoundry else "LLM endpoint"
-        st.caption(f"Drafting: {gw} ✅ · {base.llm_model}"
-                   + (f" (+{len(base.llm_models) - 1} fallback)" if len(base.llm_models) > 1 else ""))
+    if base.llm_enabled and consent.has("ai_drafting"):
+        st.caption(f"Drafting: AI model ({base.llm_model}), names and contacts removed first ✅")
+    elif base.llm_enabled:
+        st.caption("Drafting: fixed templates (you turned AI drafting off)")
     else:
         st.caption("Drafting: fixed legal templates (no model configured)")
     if base.send_mode == "smtp":
@@ -44,6 +48,22 @@ with st.sidebar:
         st.caption("Sending: simulated (.eml in data/outbox)")
 
 s = replace(base, bank_rate_pct=bank_rate, supplier_type=supplier_type, auto_send_gentle=auto_gentle)
+
+# ---------------- Consent first (Privacy & Consent pillar) ----------------
+if not consent.has("process_ledger"):
+    st.header("Before we start / शुरू करने से पहले")
+    st.markdown("Vasooli needs your permission for each use of your data. You can change any of these "
+                "later on the **Consent & Privacy** page, or by SMS (`SAHMATI AI NA`).")
+    picks = {}
+    for key, text in consent.PURPOSES.items():
+        picks[key] = st.checkbox(f"**{text}**  \n{consent.PURPOSES_HI[key]}", value=key == "process_ledger",
+                                 key=f"c_{key}")
+    st.caption("Reading the ledger is required to use Vasooli at all. Everything else is optional.")
+    if st.button("Save my choices / सहमति दें", type="primary", disabled=not picks["process_ledger"]):
+        for key, on in picks.items():
+            (consent.grant if on else consent.withdraw)(key, channel="dashboard onboarding")
+        st.rerun()
+    st.stop()
 
 try:
     raw = load_ledger(upload if upload else DATA_DIR / "sample_ledger.csv")
@@ -69,6 +89,13 @@ df["next_stage"] = [Stage.NONE if str(i) in waiting or str(i) in held else next_
                     for i, d, l in zip(df["invoice_no"], df["days_late"], df["last_stage_sent"])]
 
 st.header(f"{s.supplier_name}: receivables as of {as_of:%d %b %Y}")
+_od = df[df["status"] == "overdue"]
+_v = interop.verify_udyam(s.supplier_udyam)
+st.info(f"**Simple summary / सरल सार:** You are owed **{_inr(_od['total_claim'].sum())}**, including "
+        f"**{_inr(_od['interest'].sum())}** interest under the law, from **{_od['buyer_name'].nunique()}** buyers. "
+        f"आपको {_inr(_od['total_claim'].sum())} मिलने हैं, जिसमें {_inr(_od['interest'].sum())} क़ानूनी ब्याज है।  \n"
+        + (f"Udyam verified: {_v['type']} enterprise, {_v['district']} ({_v['source']})." if _v["ok"]
+           else "Udyam not verified: interest claims rely on the value in settings."))
 if not s.covered_by_msmed:
     st.warning("Medium enterprises aren't covered by MSMED Act ss.15-16. Interest claims and ODR filing "
                "won't apply; Vasooli will only send plain reminders.")
@@ -122,6 +149,9 @@ else:
     with right:
         st.markdown(f"**Stage:** {STAGE_LABEL[stage]}")
         st.markdown(f"**Days late:** {int(row['days_late'])}  \n**Claim:** {_inr(row['total_claim'])}")
+        tip = interop.treds_suggestion(row)
+        if tip:
+            st.caption("💡 " + tip)
         if gate.agent_may_execute and gate.needs_approval:
             st.warning(f"⏸ Needs your approval. {gate.reason}")
         elif not gate.agent_may_execute:
@@ -151,7 +181,8 @@ else:
                 ss.pop(f"subj_{key}", None)
                 ss.pop(f"body_{key}", None)
             subject, body, source = ss.drafts[key]
-            st.caption(f"Drafted by: {source} · To: {row['buyer_email'] or 'no email on file'}")
+            to = row["buyer_email"] if role == "owner" else privacy.mask_email(row["buyer_email"])
+            st.caption(f"Drafted by: {source} · To: {to or 'no email on file'}")
             basis = law.for_stage(int(stage))
             if basis:
                 st.caption("Legal basis: " + " · ".join(f"{b['section']} {b['title']}" for b in basis))
@@ -163,36 +194,49 @@ else:
                 typed = st.text_input(f"Type the buyer's name to confirm: **{row['buyer_name']}**")
                 confirm_ok = typed.strip().lower() == str(row["buyer_name"]).strip().lower()
 
-            b1, b2 = st.columns(2)
-            label = "Approve & send" if gate.needs_approval else "Send"
-            if b1.button(label, type="primary", disabled=not confirm_ok or not row["buyer_email"]):
-                try:
-                    out = approvals.deliver(s, row["buyer_email"], subject, body, pick, int(stage))
-                except (PermissionError, OSError) as e:
-                    approvals.log_event("refused", invoice_no=pick, buyer=row["buyer_name"], stage=int(stage),
-                                        reason=str(e) or type(e).__name__)
-                    st.error(f"Not sent: {e or type(e).__name__}")
-                else:
-                    approvals.log_event("approved_and_sent", invoice_no=pick, buyer=row["buyer_name"],
-                                        stage=int(stage), stage_label=STAGE_LABEL[stage], outbox=out["outbox"],
-                                        mode=out["mode"], delivered_to=out["delivered_to"],
-                                        claim=float(row["total_claim"]), via="dashboard")
-                    approvals.record_sent(pick, int(stage))
-                    st.toast(f"Sent ({out['mode']}) → {out['delivered_to'] or 'data/outbox/' + out['outbox']}")
-                    st.rerun()
-            if b2.button("Reject"):
-                approvals.log_event("rejected_by_owner", invoice_no=pick, buyer=row["buyer_name"],
-                                    stage=int(stage), stage_label=STAGE_LABEL[stage])
-                st.info("Logged. Vasooli won't send this.")
+            if role == "sahayak":
+                code = sms._code_for(pick, int(stage))
+                sms._issue_codes([{"invoice_no": pick, "stage": int(stage), "buyer": row["buyer_name"],
+                                   "total_claim": float(row["total_claim"])}])
+                st.warning(f"Approval must come from the owner. Ask them to SMS **HAAN {code}**"
+                           + (f" **{row['buyer_name'].split()[0]}**" if int(stage) == 3 else "")
+                           + f" from their phone. / मालिक से अपने फ़ोन से HAAN {code} भेजने को कहें।")
+            elif not consent.has("send_reminders"):
+                st.warning("You turned off sending (Consent & Privacy). Vasooli will only draft.")
+            else:
+                b1, b2 = st.columns(2)
+                label = "Approve & send" if gate.needs_approval else "Send"
+                if b1.button(label, type="primary", disabled=not confirm_ok or not row["buyer_email"]):
+                    try:
+                        out = approvals.deliver(s, row["buyer_email"], subject, body, pick, int(stage))
+                    except (PermissionError, OSError) as e:
+                        approvals.log_event("refused", invoice_no=pick, buyer=row["buyer_name"], stage=int(stage),
+                                            reason=str(e) or type(e).__name__)
+                        st.error(f"Not sent: {e or type(e).__name__}")
+                    else:
+                        approvals.log_event("approved_and_sent", invoice_no=pick, buyer=row["buyer_name"],
+                                            stage=int(stage), stage_label=STAGE_LABEL[stage], outbox=out["outbox"],
+                                            mode=out["mode"], delivered_to=out["delivered_to"],
+                                            claim=float(row["total_claim"]), via="dashboard")
+                        approvals.record_sent(pick, int(stage))
+                        st.toast(f"Sent ({out['mode']}) → {out['delivered_to'] or 'data/outbox/' + out['outbox']}")
+                        st.rerun()
+                if b2.button("Reject"):
+                    approvals.log_event("rejected_by_owner", invoice_no=pick, buyer=row["buyer_name"],
+                                        stage=int(stage), stage_label=STAGE_LABEL[stage])
+                    st.info("Logged. Vasooli won't send this.")
 
 # ---------------- Buyer replies ----------------
 st.subheader("Buyer replies")
 st.caption("Read from the inbox and sorted by fixed rules. Reply text is untrusted: nothing changes until you act.")
-try:
-    msgs, src = inbox.fetch()
-except Exception as e:  # noqa: BLE001
-    msgs, src = [], ""
-    st.warning(f"Couldn't read the inbox: {e}")
+msgs, src = [], ""
+if not consent.has("read_replies"):
+    st.caption("You turned off reading replies (Consent & Privacy).")
+else:
+    try:
+        msgs, src = inbox.fetch()
+    except Exception as e:  # noqa: BLE001
+        st.warning(f"Couldn't read the inbox: {e}")
 if not msgs:
     st.caption("No replies.")
 icons = {"paid": "💰", "promise": "🤝", "dispute": "⚠️", "other": "✉️"}
@@ -204,7 +248,7 @@ for i, msg in enumerate(msgs):
             st.error(f)
         st.markdown(f"> {r['excerpt']}")
         st.caption(r["suggested_action"])
-        target = r["invoices"][0] if r["invoices"] and not r["handled"] else None
+        target = r["invoices"][0] if r["invoices"] and not r["handled"] and role == "owner" else None
         if target and r["kind"] == "paid":
             c1, c2, c3 = st.columns([1, 1, 1])
             amt = c1.number_input("Amount credited (from your bank statement)", min_value=0.0,
