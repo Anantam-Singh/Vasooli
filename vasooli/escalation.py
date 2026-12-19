@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import IntEnum
+from urllib.parse import quote, urlencode
 
 from . import llm
 from .config import Settings
@@ -72,6 +73,19 @@ def _inr(x: float) -> str:
             groups.insert(0, head)
         whole = ",".join(groups + [tail])
     return f"{'-' if neg else ''}₹{whole}.{frac}"
+
+
+def upi_link(row, s: Settings, with_interest: bool = True) -> str:
+    """upi://pay link for the exact amount asked; opens any UPI app with payee, amount and invoice filled in.
+
+    The gentle reminder asks only for the principal, so its link does too.
+    """
+    if not s.upi_id:
+        return ""
+    amount = float(row["total_claim"] if with_interest else row["outstanding"])
+    q = {"pa": s.upi_id, "pn": s.supplier_name, "am": f"{amount:.2f}", "cu": "INR",
+         "tn": f"Invoice {row['invoice_no']}"[:50]}
+    return "upi://pay?" + urlencode(q, quote_via=quote)
 
 
 def _facts(row, s: Settings) -> dict:
@@ -154,8 +168,18 @@ def draft(row, stage: Stage, s: Settings, lang: str = "en") -> tuple[str, str, s
         f"Stage: {STAGE_LABEL[stage]}. Language: {language}.\nFacts: {facts}\n"
         f"Reference draft (improve wording, keep every fact identical):\nSubject: {subject}\n\n{body}"
     )
-    out = llm.complete(SYSTEM_PROMPT, prompt)
+    out = llm.complete(SYSTEM_PROMPT, prompt, purpose="draft",
+                       metadata={"stage": int(stage), "lang": lang})
+    source = "template"
     if out and out.startswith("Subject:"):
         first, _, rest = out.partition("\n")
-        return first.removeprefix("Subject:").strip(), rest.strip(), "llm"
-    return subject, body, "template"
+        new_subject, new_body = first.removeprefix("Subject:").strip(), rest.strip()
+        # Guard: the model may reword but must keep every figure. Otherwise use the template.
+        must_keep = ("outstanding", "interest", "total") if stage > Stage.GENTLE else ("outstanding",)
+        if all(facts[k] in new_body for k in must_keep):
+            subject, body, source = new_subject, new_body, f"llm:{llm.LAST_CALL.get('model')}"
+    link = upi_link(row, s, with_interest=stage > Stage.GENTLE)
+    if link:
+        pay = "UPI से तुरंत भुगतान करें" if lang == "hi" else "Pay now by UPI"
+        body += f"\n\n{pay} ({facts['total'] if stage > Stage.GENTLE else facts['outstanding']}): {link}"
+    return subject, body, source

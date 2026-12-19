@@ -24,6 +24,7 @@ ALIASES = {
     "email": "buyer_email", "buyer email": "buyer_email",
     "phone": "buyer_phone", "mobile": "buyer_phone",
     "buyer type": "buyer_type", "stage": "last_stage_sent",
+    "narration": "notes", "remarks": "notes", "note": "notes",
 }
 
 
@@ -55,7 +56,7 @@ def load_ledger(source: str | Path | IO) -> pd.DataFrame:
 
     defaults = {
         "agreed_credit_days": None, "amount_paid": 0.0, "buyer_email": "", "buyer_phone": "",
-        "buyer_type": "private", "last_stage_sent": 0,
+        "buyer_type": "private", "last_stage_sent": 0, "notes": "",
     }
     for col, val in defaults.items():
         if col not in df.columns:
@@ -65,10 +66,12 @@ def load_ledger(source: str | Path | IO) -> pd.DataFrame:
     df["last_stage_sent"] = pd.to_numeric(df["last_stage_sent"], errors="coerce").fillna(0).astype(int)
     df["buyer_email"] = df["buyer_email"].fillna("")
     df["buyer_phone"] = df["buyer_phone"].fillna("").astype(str)
+    # Free text from the owner's books. Data only: never read as instructions by the agent.
+    df["notes"] = df["notes"].fillna("").astype(str)
     return df
 
 
-def assess(df: pd.DataFrame, as_of: date, bank_rate_pct: float) -> pd.DataFrame:
+def assess(df: pd.DataFrame, as_of: date, bank_rate_pct: float, schedule=None) -> pd.DataFrame:
     """Add due_date, outstanding, days_late, interest, total_claim columns."""
     rows = []
     for r in df.itertuples(index=False):
@@ -76,7 +79,7 @@ def assess(df: pd.DataFrame, as_of: date, bank_rate_pct: float) -> pd.DataFrame:
         credit = None if credit is None or pd.isna(credit) else int(credit)
         due = due_date(r.acceptance_date, credit)
         outstanding = round(max(float(r.amount) - float(r.amount_paid), 0.0), 2)
-        res = statutory_interest(outstanding, due, as_of, bank_rate_pct)
+        res = statutory_interest(outstanding, due, as_of, bank_rate_pct, schedule)
         rows.append({
             "due_date": due,
             "credit_capped": credit is not None and credit > 45,

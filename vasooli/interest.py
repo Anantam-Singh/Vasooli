@@ -42,19 +42,34 @@ class InterestResult:
         return round(self.principal + self.interest, 2)
 
 
+RateSchedule = list[tuple[date, float]]   # [(effective_from, bank_rate_pct), ...]
+
+
+def bank_rate_on(d: date, default_pct: float, schedule: RateSchedule | None = None) -> float:
+    """Bank rate in force on day d: the latest schedule entry on or before d, else the default."""
+    rate = None
+    for start, pct in sorted(schedule or []):
+        if start <= d:
+            rate = pct
+    return default_pct if rate is None else rate
+
+
 def statutory_interest(
     principal: float,
     due: date,
     as_of: date,
     bank_rate_pct: float,
+    schedule: RateSchedule | None = None,
 ) -> InterestResult:
     """Compound interest with monthly rests at 3x bank rate from the day after `due` to `as_of`.
 
     Whole months compound at (rate/12); leftover days accrue simple interest on the
-    compounded balance (actual/365).
+    compounded balance (actual/365). With a `schedule` of past RBI bank-rate changes, each month uses
+    the rate in force on its first day (and the leftover days the rate on their first day); without one,
+    `bank_rate_pct` applies throughout. `schedule` dates before the first entry use `bank_rate_pct`.
     """
-    annual = 3 * bank_rate_pct
     start = due + timedelta(days=1)
+    annual = 3 * bank_rate_on(as_of, bank_rate_pct, schedule)
     if principal <= 0 or as_of < start:
         return InterestResult(round(max(principal, 0), 2), 0, 0, 0, annual, 0.0)
 
@@ -65,8 +80,9 @@ def statutory_interest(
     anchor = _add_months(start, months)
     extra_days = (as_of - anchor).days + 1 if as_of >= anchor else 0
 
-    monthly = annual / 100 / 12
-    balance = principal * (1 + monthly) ** months
-    balance *= 1 + (annual / 100) * extra_days / 365
+    balance = principal
+    for i in range(months):
+        balance *= 1 + 3 * bank_rate_on(_add_months(start, i), bank_rate_pct, schedule) / 100 / 12
+    balance *= 1 + 3 * bank_rate_on(anchor, bank_rate_pct, schedule) / 100 * extra_days / 365
     interest = round(balance - principal, 2)
     return InterestResult(round(principal, 2), days_late, months, extra_days, annual, interest)
