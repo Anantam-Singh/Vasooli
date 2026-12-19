@@ -1,0 +1,652 @@
+{
+ "menu": {
+  "text": "Welcome to Vasooli. Press 1 to hear what you are owed. Press 2 to hear decisions waiting for you. Press 3 to approve a decision. Press 0 for help.",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "menu_short": {
+  "text": "Press 9 for the main menu.",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "help": {
+  "text": "Vasooli keeps track of the money your buyers owe you and the interest the law allows. Nothing is sent to a buyer without your approval.",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "invalid": {
+  "text": "Sorry, that key is not valid.",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "pending_pre": {
+  "text": "You have",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "pending_post": {
+  "text": "bills overdue.",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "total": {
+  "text": "In total you are owed",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "interest": {
+  "text": "including interest of",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "rupees": {
+  "text": "rupees.",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "no_decisions": {
+  "text": "Nothing is waiting for your decision.",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "bill": {
+  "text": "Bill",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "stage1": {
+  "text": "gentle reminder",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "stage2": {
+  "text": "firm reminder with interest",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "stage3": {
+  "text": "legal notice",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "code": {
+  "text": "code",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "approve_hint": {
+  "text": "To approve one, press 3 and then its code.",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "enter_code": {
+  "text": "Enter the four digit code.",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "confirm": {
+  "text": "Press 1 to send it. Press 2 to cancel.",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "sent": {
+  "text": "Done. It has been sent.",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "not_sent": {
+  "text": "It was not sent. Please check the dashboard.",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "cancelled": {
+  "text": "Cancelled. Nothing was sent.",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "code_bad": {
+  "text": "That code was not found or has expired.",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "legal_sms": {
+  "text": "A legal notice needs the buyer's name as a second check. Please approve it by SMS or on the dashboard.",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "owner_only": {
+  "text": "Approval can only come from the owner's phone.",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "unknown_caller": {
+  "text": "This service is only for registered businesses. Thank you.",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "no_consent": {
+  "text": "Please first allow Vasooli to read your ledger, from the dashboard or by SMS.",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "hundred": {
+  "text": "hundred",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "thousand": {
+  "text": "thousand",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "lakh": {
+  "text": "lakh",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "crore": {
+  "text": "crore",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n0": {
+  "text": "zero",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n1": {
+  "text": "one",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n2": {
+  "text": "two",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n3": {
+  "text": "three",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n4": {
+  "text": "four",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n5": {
+  "text": "five",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n6": {
+  "text": "six",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n7": {
+  "text": "seven",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n8": {
+  "text": "eight",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n9": {
+  "text": "nine",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n10": {
+  "text": "ten",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n11": {
+  "text": "eleven",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n12": {
+  "text": "twelve",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n13": {
+  "text": "thirteen",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n14": {
+  "text": "fourteen",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n15": {
+  "text": "fifteen",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n16": {
+  "text": "sixteen",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n17": {
+  "text": "seventeen",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n18": {
+  "text": "eighteen",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n19": {
+  "text": "nineteen",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n20": {
+  "text": "twenty",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n21": {
+  "text": "twenty one",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n22": {
+  "text": "twenty two",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n23": {
+  "text": "twenty three",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n24": {
+  "text": "twenty four",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n25": {
+  "text": "twenty five",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n26": {
+  "text": "twenty six",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n27": {
+  "text": "twenty seven",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n28": {
+  "text": "twenty eight",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n29": {
+  "text": "twenty nine",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n30": {
+  "text": "thirty",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n31": {
+  "text": "thirty one",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n32": {
+  "text": "thirty two",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n33": {
+  "text": "thirty three",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n34": {
+  "text": "thirty four",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n35": {
+  "text": "thirty five",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n36": {
+  "text": "thirty six",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n37": {
+  "text": "thirty seven",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n38": {
+  "text": "thirty eight",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n39": {
+  "text": "thirty nine",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n40": {
+  "text": "forty",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n41": {
+  "text": "forty one",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n42": {
+  "text": "forty two",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n43": {
+  "text": "forty three",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n44": {
+  "text": "forty four",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n45": {
+  "text": "forty five",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n46": {
+  "text": "forty six",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n47": {
+  "text": "forty seven",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n48": {
+  "text": "forty eight",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n49": {
+  "text": "forty nine",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n50": {
+  "text": "fifty",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n51": {
+  "text": "fifty one",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n52": {
+  "text": "fifty two",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n53": {
+  "text": "fifty three",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n54": {
+  "text": "fifty four",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n55": {
+  "text": "fifty five",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n56": {
+  "text": "fifty six",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n57": {
+  "text": "fifty seven",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n58": {
+  "text": "fifty eight",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n59": {
+  "text": "fifty nine",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n60": {
+  "text": "sixty",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n61": {
+  "text": "sixty one",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n62": {
+  "text": "sixty two",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n63": {
+  "text": "sixty three",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n64": {
+  "text": "sixty four",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n65": {
+  "text": "sixty five",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n66": {
+  "text": "sixty six",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n67": {
+  "text": "sixty seven",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n68": {
+  "text": "sixty eight",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n69": {
+  "text": "sixty nine",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n70": {
+  "text": "seventy",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n71": {
+  "text": "seventy one",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n72": {
+  "text": "seventy two",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n73": {
+  "text": "seventy three",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n74": {
+  "text": "seventy four",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n75": {
+  "text": "seventy five",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n76": {
+  "text": "seventy six",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n77": {
+  "text": "seventy seven",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n78": {
+  "text": "seventy eight",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n79": {
+  "text": "seventy nine",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n80": {
+  "text": "eighty",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n81": {
+  "text": "eighty one",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n82": {
+  "text": "eighty two",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n83": {
+  "text": "eighty three",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n84": {
+  "text": "eighty four",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n85": {
+  "text": "eighty five",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n86": {
+  "text": "eighty six",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n87": {
+  "text": "eighty seven",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n88": {
+  "text": "eighty eight",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n89": {
+  "text": "eighty nine",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n90": {
+  "text": "ninety",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n91": {
+  "text": "ninety one",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n92": {
+  "text": "ninety two",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n93": {
+  "text": "ninety three",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n94": {
+  "text": "ninety four",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n95": {
+  "text": "ninety five",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n96": {
+  "text": "ninety six",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n97": {
+  "text": "ninety seven",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n98": {
+  "text": "ninety eight",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n99": {
+  "text": "ninety nine",
+  "engine": "edge-tts:en-IN-NeerjaNeural",
+  "format": "wav-8k-trimmed"
+ }
+}

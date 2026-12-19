@@ -1,0 +1,652 @@
+{
+ "menu": {
+  "text": "ବସୁଲିକୁ ସ୍ୱାଗତ। ମୋଟ ବକେୟା ଶୁଣିବାକୁ ଏକ ଦବାନ୍ତୁ। ଆପଣଙ୍କ ନିଷ୍ପତ୍ତି ଶୁଣିବାକୁ ଦୁଇ ଦବାନ୍ତୁ। କୌଣସି ନିଷ୍ପତ୍ତିକୁ ମଞ୍ଜୁରି ଦେବାକୁ ତିନି ଦବାନ୍ତୁ। ସାହାଯ୍ୟ ପାଇଁ ଶୂନ୍ୟ ଦବାନ୍ତୁ।",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "menu_short": {
+  "text": "ମୁଖ୍ୟ ମେନୁ ପାଇଁ ନଅ ଦବାନ୍ତୁ।",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "help": {
+  "text": "ବସୁଲି ଆପଣଙ୍କ କ୍ରେତାଙ୍କ ବକେୟା ଟଙ୍କା ଓ ଆଇନଗତ ସୁଧର ହିସାବ ରଖେ। ଆପଣଙ୍କ ମଞ୍ଜୁରି ବିନା କ୍ରେତାଙ୍କୁ କିଛି ପଠାଯାଏ ନାହିଁ।",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "invalid": {
+  "text": "କ୍ଷମା କରନ୍ତୁ, ଏହି ବଟନ୍ ଠିକ୍ ନୁହେଁ।",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "pending_pre": {
+  "text": "ଆପଣଙ୍କର",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "pending_post": {
+  "text": "ଟି ବିଲ୍ ବକେୟା ଅଛି।",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "total": {
+  "text": "ମୋଟ ବକେୟା",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "interest": {
+  "text": "ଯେଉଁଥିରେ ସୁଧ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "rupees": {
+  "text": "ଟଙ୍କା।",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "no_decisions": {
+  "text": "ବର୍ତ୍ତମାନ ଆପଣଙ୍କ ନିଷ୍ପତ୍ତି ପାଇଁ କିଛି ନାହିଁ।",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "bill": {
+  "text": "ବିଲ୍",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "stage1": {
+  "text": "ନମ୍ର ସ୍ମାରକ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "stage2": {
+  "text": "ସୁଧ ସହିତ କଡ଼ା ସ୍ମାରକ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "stage3": {
+  "text": "ଆଇନଗତ ନୋଟିସ୍",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "code": {
+  "text": "କୋଡ୍",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "approve_hint": {
+  "text": "ମଞ୍ଜୁରି ଦେବାକୁ ତିନି ଦବାନ୍ତୁ, ତା'ପରେ ତାହାର କୋଡ୍।",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "enter_code": {
+  "text": "ଚାରି ଅଙ୍କର କୋଡ୍ ଦବାନ୍ତୁ।",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "confirm": {
+  "text": "ପଠାଇବାକୁ ଏକ ଦବାନ୍ତୁ। ବାତିଲ୍ କରିବାକୁ ଦୁଇ ଦବାନ୍ତୁ।",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "sent": {
+  "text": "ହୋଇଗଲା। ପଠାଇ ଦିଆଗଲା।",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "not_sent": {
+  "text": "ଏହା ପଠାଯାଇ ନାହିଁ। ଦୟାକରି ଡ୍ୟାସବୋର୍ଡ ଦେଖନ୍ତୁ।",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "cancelled": {
+  "text": "ବାତିଲ୍ ହେଲା। କିଛି ପଠାଯାଇ ନାହିଁ।",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "code_bad": {
+  "text": "ଏହି କୋଡ୍ ମିଳିଲା ନାହିଁ କିମ୍ବା ତାହାର ସମୟ ସରିଗଲା।",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "legal_sms": {
+  "text": "ଆଇନଗତ ନୋଟିସ୍ ପାଇଁ ଦ୍ୱିତୀୟ ଯାଞ୍ଚ ଭାବେ କ୍ରେତାଙ୍କ ନାମ ଦରକାର। ଦୟାକରି ଏସଏମଏସ କିମ୍ବା ଡ୍ୟାସବୋର୍ଡରୁ ମଞ୍ଜୁରି ଦିଅନ୍ତୁ।",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "owner_only": {
+  "text": "ମଞ୍ଜୁରି କେବଳ ମାଲିକଙ୍କ ଫୋନରୁ ଦିଆଯାଇପାରିବ।",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "unknown_caller": {
+  "text": "ଏହି ସେବା କେବଳ ପଞ୍ଜୀକୃତ ବ୍ୟବସାୟ ପାଇଁ। ଧନ୍ୟବାଦ।",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "no_consent": {
+  "text": "ପ୍ରଥମେ ଡ୍ୟାସବୋର୍ଡରୁ ବସୁଲିକୁ ଖାତା ପଢିବାର ସମ୍ମତି ଦିଅନ୍ତୁ।",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "hundred": {
+  "text": "ଶହ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "thousand": {
+  "text": "ହଜାର",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "lakh": {
+  "text": "ଲକ୍ଷ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "crore": {
+  "text": "କୋଟି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n0": {
+  "text": "ଶୂନ୍ୟ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n1": {
+  "text": "ଏକ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n2": {
+  "text": "ଦୁଇ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n3": {
+  "text": "ତିନି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n4": {
+  "text": "ଚାରି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n5": {
+  "text": "ପାଞ୍ଚ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n6": {
+  "text": "ଛଅ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n7": {
+  "text": "ସାତ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n8": {
+  "text": "ଆଠ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n9": {
+  "text": "ନଅ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n10": {
+  "text": "ଦଶ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n11": {
+  "text": "ଏଗାର",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n12": {
+  "text": "ବାର",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n13": {
+  "text": "ତେର",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n14": {
+  "text": "ଚଉଦ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n15": {
+  "text": "ପନ୍ଦର",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n16": {
+  "text": "ଷୋହଳ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n17": {
+  "text": "ସତର",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n18": {
+  "text": "ଅଠର",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n19": {
+  "text": "ଅଣେଇଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n20": {
+  "text": "କୋଡ଼ିଏ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n21": {
+  "text": "ଏକୋଇଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n22": {
+  "text": "ବାଇଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n23": {
+  "text": "ତେଇଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n24": {
+  "text": "ଚବିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n25": {
+  "text": "ପଚିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n26": {
+  "text": "ଛବିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n27": {
+  "text": "ସତାଇଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n28": {
+  "text": "ଅଠାଇଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n29": {
+  "text": "ଅଣତିରିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n30": {
+  "text": "ତିରିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n31": {
+  "text": "ଏକତିରିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n32": {
+  "text": "ବତିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n33": {
+  "text": "ତେତିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n34": {
+  "text": "ଚଉତିରିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n35": {
+  "text": "ପଞ୍ଚତିରିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n36": {
+  "text": "ଛତିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n37": {
+  "text": "ସଇଁତିରିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n38": {
+  "text": "ଅଠତିରିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n39": {
+  "text": "ଅଣଚାଳିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n40": {
+  "text": "ଚାଳିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n41": {
+  "text": "ଏକଚାଳିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n42": {
+  "text": "ବୟାଳିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n43": {
+  "text": "ତେୟାଳିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n44": {
+  "text": "ଚଉରାଳିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n45": {
+  "text": "ପଞ୍ଚଚାଳିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n46": {
+  "text": "ଛୟାଳିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n47": {
+  "text": "ସତଚାଳିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n48": {
+  "text": "ଅଠଚାଳିଶି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n49": {
+  "text": "ଅଣଚାଶ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n50": {
+  "text": "ପଚାଶ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n51": {
+  "text": "ଏକାବନ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n52": {
+  "text": "ବାଉନ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n53": {
+  "text": "ତେପନ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n54": {
+  "text": "ଚଉବନ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n55": {
+  "text": "ପଞ୍ଚାବନ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n56": {
+  "text": "ଛପନ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n57": {
+  "text": "ସତାବନ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n58": {
+  "text": "ଅଠାବନ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n59": {
+  "text": "ଅଣଷଠି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n60": {
+  "text": "ଷାଠିଏ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n61": {
+  "text": "ଏକଷଠି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n62": {
+  "text": "ବାଷଠି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n63": {
+  "text": "ତେଷଠି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n64": {
+  "text": "ଚଉଷଠି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n65": {
+  "text": "ପଞ୍ଚଷଠି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n66": {
+  "text": "ଛଅଷଠି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n67": {
+  "text": "ସତଷଠି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n68": {
+  "text": "ଅଠଷଠି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n69": {
+  "text": "ଅଣସ୍ତରି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n70": {
+  "text": "ସତୁରି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n71": {
+  "text": "ଏକସ୍ତରି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n72": {
+  "text": "ବାସ୍ତରି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n73": {
+  "text": "ତେସ୍ତରି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n74": {
+  "text": "ଚଉସ୍ତରି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n75": {
+  "text": "ପଞ୍ଚସ୍ତରି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n76": {
+  "text": "ଛସ୍ତରି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n77": {
+  "text": "ସତସ୍ତରି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n78": {
+  "text": "ଅଠସ୍ତରି",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n79": {
+  "text": "ଅଣାଅଶୀ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n80": {
+  "text": "ଅଶୀ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n81": {
+  "text": "ଏକାଅଶୀ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n82": {
+  "text": "ବୟାଅଶୀ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n83": {
+  "text": "ତେୟାଅଶୀ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n84": {
+  "text": "ଚଉରାଅଶୀ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n85": {
+  "text": "ପଞ୍ଚାଅଶୀ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n86": {
+  "text": "ଛୟାଅଶୀ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n87": {
+  "text": "ସତାଅଶୀ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n88": {
+  "text": "ଅଠାଅଶୀ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n89": {
+  "text": "ଅଣାନବେ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n90": {
+  "text": "ନବେ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n91": {
+  "text": "ଏକାନବେ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n92": {
+  "text": "ବୟାନବେ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n93": {
+  "text": "ତେୟାନବେ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n94": {
+  "text": "ଚଉରାନବେ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n95": {
+  "text": "ପଞ୍ଚାନବେ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n96": {
+  "text": "ଛୟାନବେ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n97": {
+  "text": "ସତାନବେ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n98": {
+  "text": "ଅଠାନବେ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ },
+ "n99": {
+  "text": "ଅନେଶତ",
+  "engine": "facebook/mms-tts-ory",
+  "format": "wav-8k-trimmed"
+ }
+}
