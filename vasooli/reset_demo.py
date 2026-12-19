@@ -11,7 +11,7 @@ from .config import DATA_DIR
 
 
 def main() -> None:
-    for name in ("state.json", "audit_log.jsonl", "consent.json", "sms_queue.jsonl", "sms_log.jsonl"):
+    for name in ("state.json", "audit_log.jsonl", "consent.json", "sms_queue.jsonl", "sms_log.jsonl", "grievances.json"):
         (DATA_DIR / name).unlink(missing_ok=True)
     for name in ("outbox", "casepacks", "reports", "sms_outbox"):
         shutil.rmtree(DATA_DIR / name, ignore_errors=True)

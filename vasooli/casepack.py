@@ -65,6 +65,12 @@ def build(buyer_rows: pd.DataFrame, s: Settings, as_of: date, history: list[dict
         "- Copies of reminders and the legal notice (see outbox)",
         "- Udyam registration certificate",
         "",
+        "## After you file",
+        "- Note the ODR reference number and tell Vasooli (dashboard or agent) so it can track the case.",
+        "- Mediation of the reference has to finish within 90 days (s.18(3A), MSMED Amendment Act 2026). "
+        "If it doesn't, ask the Facilitation Council to take up arbitration.",
+        "- An award under s.19 needs the buyer to deposit 75% of the amount before any appeal.",
+        "",
         "_This pack is a draft. Verify figures and legal grounds before filing._",
     ]
     payload = {

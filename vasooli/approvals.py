@@ -6,7 +6,7 @@ import hashlib
 import json
 import re
 import smtplib
-from datetime import datetime
+from datetime import date, datetime
 from email.message import EmailMessage
 from pathlib import Path
 
@@ -23,9 +23,10 @@ def load_state() -> dict:
     sent:     {invoice_no: {"stage": int, "at": iso}}         last reminder Vasooli sent
     payments: {invoice_no: [{"amount", "on", "ref", "at"}]}   payments the owner confirmed
     holds:    {invoice_no: {"until": date|None, "reason", "at"}}  promise to pay / dispute: no escalation
+    filings:  {buyer: {"filed_on", "reference", "mediation_due", "at"}}  ODR cases the owner filed
     """
     st = json.loads(STATE_FILE.read_text(encoding="utf-8")) if STATE_FILE.exists() else {}
-    for k in ("sent", "payments", "holds"):
+    for k in ("sent", "payments", "holds", "filings"):
         st.setdefault(k, {})
     return st
 
@@ -165,3 +166,29 @@ def deliver(s, to: str, subject: str, body: str, invoice_no: str, stage: int) ->
         smtp.login(s.smtp_user, s.smtp_password)
         smtp.send_message(msg)
     return {"mode": "smtp", "outbox": path.name, "delivered_to": rcpt}
+
+
+MEDIATION_DAYS = 90   # s.18(3A), MSMED (Amendment) Act 2026: mediation to finish within 90 days of reference
+
+
+def record_filing(buyer: str, filed_on: str, reference: str = "") -> dict:
+    """The owner filed on the MSME ODR portal. Track the 90-day mediation limit from that date."""
+    from datetime import timedelta
+    d = date.fromisoformat(filed_on)
+    st = load_state()
+    st["filings"][buyer] = {"filed_on": d.isoformat(), "reference": reference[:60],
+                            "mediation_due": (d + timedelta(days=MEDIATION_DAYS)).isoformat(),
+                            "at": datetime.now().isoformat(timespec="seconds")}
+    _save(st)
+    return st["filings"][buyer]
+
+
+def filing_status(as_of: date) -> list[dict]:
+    """Every filed case with days left in mediation; past the limit means ask the Council to move to arbitration."""
+    out = []
+    for buyer, f in load_state()["filings"].items():
+        left = (date.fromisoformat(f["mediation_due"]) - as_of).days
+        out.append({"buyer": buyer, **f, "days_left": left,
+                    "next_step": "Mediation running; reply to the Council's notices." if left > 0 else
+                    "90-day mediation limit (s.18(3A)) has passed: ask the MSEFC to take up arbitration."})
+    return out

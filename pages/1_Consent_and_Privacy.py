@@ -1,4 +1,6 @@
-"""Consent & Privacy: see, give and withdraw consent per purpose; what data is kept; erase everything."""
+"""Consent & Privacy: notice, consent per purpose, data inventory, your rights (download, complain, erase)."""
+
+import json
 
 import pandas as pd
 import streamlit as st
@@ -9,6 +11,11 @@ st.set_page_config(page_title="Consent & Privacy · Vasooli", page_icon="🔒", 
 st.title("🔒 Consent & Privacy / सहमति और निजता")
 st.caption("Withdrawing is as easy as giving. Each switch takes effect immediately, on the dashboard, "
            "the agent and SMS alike. Also by SMS from your phone: `SAHMATI AI NA`.")
+
+with st.expander(f"📄 Privacy notice (version {consent.NOTICE_VERSION}) / निजता सूचना / ଗୋପନୀୟତା ସୂଚନା"):
+    lang = st.radio("Language", ["en", "hi", "or"], horizontal=True, key="notice_lang",
+                    format_func={"en": "English", "hi": "हिन्दी", "or": "ଓଡ଼ିଆ"}.get)
+    st.markdown(consent.notice(lang))
 
 status = consent.status()
 for key, text in consent.PURPOSES.items():
@@ -34,7 +41,42 @@ st.markdown("- **AI model**: only amounts, dates and section numbers. Names, pho
 
 with st.expander("Consent history"):
     h = consent.history()
-    st.dataframe(pd.DataFrame(h), hide_index=True, width="stretch") if h else st.caption("Empty.")
+    if h:
+        st.dataframe(pd.DataFrame(h), hide_index=True, width="stretch")
+    else:
+        st.caption("Empty.")
+
+st.subheader("Your rights / आपके अधिकार")
+r1, r2 = st.columns(2)
+with r1:
+    st.markdown("**See and download your data / अपना डेटा देखें**")
+    st.caption("Everything Vasooli holds about your business, as one file.")
+    st.download_button("Download my data (.json)", json.dumps(consent.export_my_data(), indent=2, ensure_ascii=False),
+                       file_name="vasooli_my_data.json", mime="application/json")
+with r2:
+    st.markdown("**Complaint or correction / शिकायत या सुधार**")
+    st.caption(f"We reply within {consent.GRIEVANCE_TARGET_DAYS} days, never later than "
+               f"{consent.GRIEVANCE_LIMIT_DAYS} (DPDP Rules 2025). Also by SMS: `SHIKAYAT <your message>`.")
+    kind = st.radio("Type", ["complaint", "correction"], horizontal=True, key="g_kind",
+                    format_func={"complaint": "Complaint / शिकायत", "correction": "Correct my data / सुधार"}.get)
+    gtext = st.text_area("Your message", key="g_text", max_chars=500)
+    if st.button("Submit", disabled=not gtext.strip()):
+        g = consent.raise_grievance(gtext, channel="consent page", kind=kind)
+        st.success(f"Registered {g['id']}. Reply by {g['target_by']}.")
+gs = consent.list_grievances()
+if gs:
+    st.dataframe(pd.DataFrame(gs)[["id", "kind", "text", "raised_at", "target_by", "must_close_by", "status",
+                                   "reply", "overdue"]], hide_index=True, width="stretch")
+    with st.expander("Grievance officer: reply and close"):
+        open_ids = [g["id"] for g in gs if g["status"] == "open"]
+        if open_ids:
+            gid = st.selectbox("Complaint", open_ids)
+            reply = st.text_input("Reply to the person")
+            if st.button("Close with this reply", disabled=not reply.strip()):
+                consent.resolve_grievance(gid, reply)
+                st.rerun()
+        else:
+            st.caption("No open complaints.")
 
 st.subheader("Delete my data / मेरा डेटा मिटाएँ")
 st.caption("Deletes Vasooli's memory, messages, audit log, case packs and SMS records, and turns all consent "

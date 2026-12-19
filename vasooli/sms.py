@@ -44,7 +44,7 @@ ALIASES = {
     "HELP": {"MADAD", "HELP", "0", "?"}, "DUES": {"BAKAYA", "DUES", "1"}, "LIST": {"LIST", "SOOCHI", "2"},
     "YES": {"HAAN", "HA", "HAN", "YES", "Y"}, "NO": {"NA", "NAHI", "NO", "N"}, "PAID": {"JAMA", "PAID", "MILA"},
     "HOLD": {"RUKO", "HOLD"}, "STATUS": {"HAAL", "STATUS"}, "CONSENT": {"SAHMATI", "CONSENT"},
-    "LANG": {"BHASHA", "LANG"}, "STOP": {"STOP", "BAND"}, "START": {"START", "SHURU"},
+    "LANG": {"BHASHA", "LANG"}, "COMPLAINT": {"SHIKAYAT", "COMPLAINT"}, "STOP": {"STOP", "BAND"}, "START": {"START", "SHURU"},
 }
 CMD = {w: k for k, ws in ALIASES.items() for w in ws}
 PURPOSE_KEYS = {"LEDGER": "process_ledger", "AI": "ai_drafting", "SEND": "send_reminders",
@@ -56,6 +56,7 @@ T = {
     "hi": {
         "help": "Vasooli: BAKAYA=kul bakaya, LIST=faisle, HAAN <code>=bhejo, NA <code>=mat bhejo, "
                 "JAMA <bill> <rakam>, RUKO <bill>, HAAL <bill>, SAHMATI, BHASHA EN",
+        "grievance": "Shikayat {gid} darj. Jawab {by} tak, kanoon se 90 din ke andar.",
         "dues": "Bakaya: {n} bill, kul Rs{total} (byaj Rs{interest}). Aapke faisle: {k}. LIST bhejein.",
         "list_head": "Faisle:", "list_tail": "HAAN <code> = bhejo, NA <code> = mat bhejo",
         "nothing": "Koi faisla baaki nahi.", "sent": "Bhej diya: {what}. Rakam Rs{amt}.",
@@ -87,6 +88,7 @@ T = {
         "status": "{inv} {buyer}: due Rs{out}, interest Rs{interest}, {late} days late, last message: {stage}{hold}",
         "bill_bad": "Bill {bill} not found.", "consent_need": "Consent needed first: CONSENT {key} YES",
         "consent": "Consent: {list}. To change: CONSENT AI NO", "consent_set": "Consent {key}: {val}.",
+        "grievance": "Complaint {gid} registered. Reply by {by}, at most 90 days by law.",
         "lang": "Language: English.", "unknown": "Didn't understand. Send HELP.",
         "buyer_stop": "SMS stopped. Send START to resume.", "buyer_start": "SMS on.",
         "buyer_reply": "Thank you. Your message has reached {supplier}.",
@@ -236,6 +238,9 @@ def handle(sender: str, text: str, as_of: str | None = None) -> str | None:
     args = words[1:]
     role = "owner" if sender == s.owner_phone else "sahayak" if sender == s.sahayak_phone else None
 
+    if cmd == "COMPLAINT":   # a data-protection grievance: open to anyone, no consent needed
+        g = consent.raise_grievance(" ".join(args) or "(no text)", channel=f"sms:{role or 'other'}:{sender[-4:]}")
+        return _t("grievance", gid=g["id"], by=g["target_by"])
     if role is None:
         return _handle_buyer(sender, text, cmd, d)
 

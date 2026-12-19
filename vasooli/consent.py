@@ -19,12 +19,66 @@ and a buyer's STOP reply withdraws it at once.
 from __future__ import annotations
 
 import json
+import os
 import shutil
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from .config import DATA_DIR
 
 CONSENT_FILE = DATA_DIR / "consent.json"
+GRIEVANCE_FILE = DATA_DIR / "grievances.json"
+GRIEVANCE_LIMIT_DAYS = 90     # DPDP Rules 2025, Rule 14(3): respond within a reasonable period, at most 90 days
+GRIEVANCE_TARGET_DAYS = 7     # what Vasooli promises
+GRIEVANCE_CONTACT = os.getenv("VASOOLI_GRIEVANCE_CONTACT", "grievance@vasooli.example (synthetic)")
+DPB_LINK = "Data Protection Board of India (via its official complaint channel)"
+
+# Consent notice (DPDP Rules 2025, Rule 3): standalone, plain language, itemised data and purposes, how to
+# withdraw, how to use your rights and complain. Every consent record stores the notice version shown.
+NOTICE_VERSION = "2026-12-v1"
+NOTICE = {
+    "en": """**Vasooli privacy notice** (version {v})
+
+**What we use:** your invoices (number, date, amount, payments), buyer names and their business email/phone,
+your Udyam number. Nothing else.
+
+**Why, one switch each:** (1) work out what is owed and the legal interest; (2) word reminders with AI, with
+names and contacts removed first; (3) send reminders in your name; (4) read buyer replies; (5) check payments
+in your bank through an RBI Account Aggregator.
+
+**Withdraw any time**, as easily as you gave it: the switch on this page, or SMS `SAHMATI AI NA`.
+
+**Your rights:** see and download your data, ask for a correction, delete everything, and complain. Complaints
+go to {contact}; we reply within {target} days and never later than {limit} days. You can also complain to the
+{dpb}.""",
+    "hi": """**वसूली निजता सूचना** (संस्करण {v})
+
+**हम क्या लेते हैं:** आपके बिल (नंबर, तारीख़, रकम, भुगतान), खरीदारों के नाम और उनका व्यापारिक ईमेल/फ़ोन, आपका
+उद्यम नंबर। इसके अलावा कुछ नहीं।
+
+**क्यों, हर काम का अलग स्विच:** (1) बकाया और क़ानूनी ब्याज निकालना; (2) नाम-फ़ोन हटाकर AI से संदेश लिखवाना;
+(3) आपके नाम से याद दिलाना; (4) खरीदारों के जवाब पढ़ना; (5) Account Aggregator से बैंक में भुगतान देखना।
+
+**कभी भी वापस लें**, उतनी ही आसानी से: इस पेज का स्विच, या SMS `SAHMATI AI NA`।
+
+**आपके अधिकार:** अपना डेटा देखना और डाउनलोड करना, सुधार माँगना, सब मिटवाना और शिकायत करना। शिकायत {contact} पर;
+जवाब {target} दिन में, {limit} दिन से ज़्यादा कभी नहीं। आप {dpb} से भी शिकायत कर सकते हैं।""",
+    "or": """**ବସୁଲି ଗୋପନୀୟତା ସୂଚନା** (ସଂସ୍କରଣ {v})
+
+**ଆମେ କ'ଣ ନେଉ:** ଆପଣଙ୍କ ବିଲ୍ (ନମ୍ବର, ତାରିଖ, ରାଶି, ଦେୟ), କ୍ରେତାଙ୍କ ନାମ ଓ ବ୍ୟବସାୟିକ ଇମେଲ/ଫୋନ, ଆପଣଙ୍କ ଉଦ୍ୟମ ନମ୍ବର।
+
+**କାହିଁକି, ପ୍ରତ୍ୟେକ କାମ ପାଇଁ ଅଲଗା ସୁଇଚ:** (1) ବକେୟା ଓ ଆଇନଗତ ସୁଧ ହିସାବ; (2) ନାମ-ଫୋନ ହଟାଇ AI ଦ୍ୱାରା ସନ୍ଦେଶ;
+(3) ଆପଣଙ୍କ ନାମରେ ସ୍ମାରକ ପଠାଇବା; (4) କ୍ରେତାଙ୍କ ଉତ୍ତର ପଢିବା; (5) Account Aggregator ଦ୍ୱାରା ବ୍ୟାଙ୍କରେ ଦେୟ ଯାଞ୍ଚ।
+
+**ଯେକୌଣସି ସମୟରେ ପ୍ରତ୍ୟାହାର କରନ୍ତୁ:** ଏହି ପୃଷ୍ଠାର ସୁଇଚ, କିମ୍ବା SMS `SAHMATI AI NA`।
+
+**ଆପଣଙ୍କ ଅଧିକାର:** ଡାଟା ଦେଖିବା ଓ ଡାଉନଲୋଡ, ସଂଶୋଧନ, ସବୁ ବିଲୋପ ଓ ଅଭିଯୋଗ। ଅଭିଯୋଗ {contact}କୁ; {target} ଦିନରେ ଉତ୍ତର,
+{limit} ଦିନରୁ ଅଧିକ ନୁହେଁ। ଆପଣ {dpb}ରେ ମଧ୍ୟ ଅଭିଯୋଗ କରିପାରିବେ।""",
+}
+
+
+def notice(lang: str = "en") -> str:
+    return NOTICE.get(lang, NOTICE["en"]).format(v=NOTICE_VERSION, contact=GRIEVANCE_CONTACT,
+                                                 target=GRIEVANCE_TARGET_DAYS, limit=GRIEVANCE_LIMIT_DAYS, dpb=DPB_LINK)
 
 PURPOSES = {
     "process_ledger": "Read your ledger and work out who owes what, with interest under the MSMED Act.",
@@ -86,8 +140,9 @@ def grant(purpose: str, channel: str = "dashboard", by: str = "owner") -> None:
     if purpose not in PURPOSES:
         raise ValueError(f"Unknown purpose {purpose}")
     c = _load()
-    c["owner"][purpose] = {"granted": True, "at": _now(), "channel": channel, "by": by}
-    c["history"].append({"at": _now(), "action": "grant", "purpose": purpose, "channel": channel, "by": by})
+    c["owner"][purpose] = {"granted": True, "at": _now(), "channel": channel, "by": by, "notice": NOTICE_VERSION}
+    c["history"].append({"at": _now(), "action": "grant", "purpose": purpose, "channel": channel, "by": by,
+                         "notice": NOTICE_VERSION})
     _save(c)
 
 
@@ -150,6 +205,61 @@ def erase_all() -> dict:
             shutil.rmtree(p)
             removed.append(name + "/")
     receipt = {"erased_at": _now(), "removed": removed,
-               "note": "Your ledger file is yours and was not touched. Consent reset to off."}
+               "note": "Your ledger file is yours and was not touched. Consent reset to off. Open complaints "
+                       "(grievances.json) are kept until answered."}
     _save({"owner": {}, "buyers": {}, "history": [{"at": _now(), "action": "erase_all", "removed": removed}]})
     return receipt
+
+
+# ---------- rights of the data principal ----------
+
+def export_my_data() -> dict:
+    """Right to access: everything Vasooli holds about this business, in one JSON document."""
+    from . import approvals, sms  # late import: those modules sit above consent
+
+    def read(p, jsonl=False):
+        if not p.exists():
+            return [] if jsonl else {}
+        t = p.read_text(encoding="utf-8")
+        return [json.loads(x) for x in t.splitlines() if x.strip()] if jsonl else json.loads(t)
+    return {"exported_at": _now(), "notice_version": NOTICE_VERSION, "consent": _load(),
+            "memory": read(approvals.STATE_FILE), "audit_log": read(approvals.AUDIT_LOG, True),
+            "sms_log": read(sms.SMS_LOG, True), "grievances": list_grievances(),
+            "note": "Your ledger file stays with you; it is not copied here."}
+
+
+def _gload() -> list[dict]:
+    return json.loads(GRIEVANCE_FILE.read_text(encoding="utf-8")) if GRIEVANCE_FILE.exists() else []
+
+
+def _gsave(g: list[dict]) -> None:
+    GRIEVANCE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    GRIEVANCE_FILE.write_text(json.dumps(g, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def raise_grievance(text: str, channel: str = "dashboard", kind: str = "complaint") -> dict:
+    """Complaint or correction request. Logged with a target date and the 90-day legal outer limit."""
+    g = _gload()
+    now = datetime.now()
+    item = {"id": f"G-{now:%Y%m%d}-{len(g) + 1:03d}", "kind": kind, "text": text[:500], "channel": channel,
+            "raised_at": _now(), "target_by": (now + timedelta(days=GRIEVANCE_TARGET_DAYS)).date().isoformat(),
+            "must_close_by": (now + timedelta(days=GRIEVANCE_LIMIT_DAYS)).date().isoformat(),
+            "status": "open", "reply": None}
+    g.append(item)
+    _gsave(g)
+    return item
+
+
+def resolve_grievance(gid: str, reply: str) -> dict:
+    g = _gload()
+    for item in g:
+        if item["id"] == gid:
+            item.update(status="closed", reply=reply[:500], closed_at=_now())
+            _gsave(g)
+            return item
+    raise KeyError(gid)
+
+
+def list_grievances() -> list[dict]:
+    today = datetime.now().date().isoformat()
+    return [{**x, "overdue": x["status"] == "open" and x["must_close_by"] < today} for x in _gload()]

@@ -264,3 +264,68 @@ def test_paid_between_plan_and_approval_is_refused():
     assert code in codes
     assert text(OWNER, f"HAAN {code}").startswith("Nahi bheja")
     assert approvals.load_state()["sent"] == {}
+
+
+# ---------- researched improvements ----------
+
+def test_privacy_notice_is_versioned_and_recorded_with_consent():
+    from vasooli import consent as c
+    for lang in ("en", "hi", "or"):
+        n = c.notice(lang)
+        assert c.NOTICE_VERSION in n and "90" in n and "SAHMATI AI NA" in n
+    c.withdraw("ai_drafting")
+    c.grant("ai_drafting", channel="test")
+    assert c.status()["ai_drafting"]["notice"] == c.NOTICE_VERSION
+    assert c.history()[-1]["notice"] == c.NOTICE_VERSION
+
+
+def test_export_my_data_contains_consent_and_log():
+    from vasooli import consent as c
+    approvals.log_event("test_event")
+    e = c.export_my_data()
+    assert e["consent"]["owner"] and any(x.get("event") == "test_event" for x in e["audit_log"])
+
+
+def test_grievance_has_deadlines_and_closes(tmp_path, monkeypatch):
+    from vasooli import consent as c
+    monkeypatch.setattr(c, "GRIEVANCE_FILE", tmp_path / "g.json")
+    g = c.raise_grievance("Please correct my buyer's email", kind="correction")
+    assert g["status"] == "open" and g["must_close_by"] > g["target_by"]
+    c.resolve_grievance(g["id"], "Corrected.")
+    assert c.list_grievances()[0]["status"] == "closed"
+
+
+def test_grievance_by_sms_from_anyone_without_consent(tmp_path, monkeypatch):
+    from vasooli import consent as c
+    monkeypatch.setattr(c, "GRIEVANCE_FILE", tmp_path / "g.json")
+    c.withdraw("process_ledger")
+    r = text("9437000002", "SHIKAYAT why do you have my number")
+    assert "G-" in r and sms.segments(r) == 1
+    assert c.list_grievances()[0]["channel"].startswith("sms:other")
+
+
+def test_firm_reminder_cites_tax_rule_and_cpse_gets_treds_line():
+    d = m.draft_message("SSF/26-27/115", 2, "en", AS_OF)
+    assert "37(2)(g)" in d["body"] and "43B(h)" in d["body"]
+    assert any(x["section"].startswith("s.37(2)(g)") for x in d["legal_basis"])
+    from vasooli.escalation import TREDS_LINE
+    df, _ = m._assessed(m._as_of(AS_OF))
+    cpse = df[df["buyer_type"].str.lower() == "cpse"]
+    if len(cpse):
+        d2 = m.draft_message(str(cpse.iloc[0]["invoice_no"]), 2, "en", AS_OF)
+        assert TREDS_LINE["en"] in d2["body"]
+
+
+def test_law_has_amendment_sections():
+    from vasooli import law
+    assert law.section("18(3A)")["title"].startswith("90-day")
+    assert law.search("how long can mediation take after I file")[0]["section"].startswith("s.18(3A)")
+    assert law.search("TReDS for PSU buyer")[0]["title"].startswith("CPSE")
+
+
+def test_odr_filing_tracks_90_day_mediation_limit():
+    r = m.record_odr_filing("Utkal Steel Works Pvt Ltd", "2026-09-01", "ODR/OD/2026/0042")
+    assert r["mediation_due"] == "2026-11-30"
+    case = m.odr_cases("2026-12-19")["cases"][0]
+    assert case["days_left"] < 0 and "arbitration" in case["next_step"]
+    assert m.odr_cases("2026-10-01")["cases"][0]["days_left"] == 60

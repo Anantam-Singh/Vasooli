@@ -347,6 +347,25 @@ def hold_invoice(invoice_no: str, reason: str, until: str | None = None, as_of: 
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True,
                                       openWorldHint=False))
+def record_odr_filing(buyer: str, filed_on: str, reference: str = "") -> dict:
+    """Note that the OWNER filed this buyer's case on the MSME ODR portal (date YYYY-MM-DD, portal reference).
+
+    Vasooli never files itself. This only starts tracking the 90-day mediation limit under s.18(3A).
+    """
+    _as_of(filed_on)
+    f = approvals.record_filing(buyer, filed_on, reference)
+    approvals.log_event("owner_filed_odr", buyer=buyer, filed_on=filed_on, reference=reference[:60])
+    return {"ok": True, "buyer": buyer, **f, "legal_basis": law.section("18(3A)")["text"]}
+
+
+@mcp.tool(annotations=READ)
+def odr_cases(as_of: str | None = None) -> dict:
+    """Cases the owner filed, with days left before the 90-day mediation limit and the next step."""
+    return {"ok": True, "cases": approvals.filing_status(_as_of(as_of))}
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True,
+                                      openWorldHint=False))
 def release_hold(invoice_no: str) -> dict:
     """Remove a hold so the invoice escalates normally again (still one stage at a time, 7-day gaps)."""
     approvals.clear_hold(invoice_no)

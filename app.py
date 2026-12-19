@@ -54,6 +54,9 @@ if not consent.has("process_ledger"):
     st.header("Before we start / शुरू करने से पहले")
     st.markdown("Vasooli needs your permission for each use of your data. You can change any of these "
                 "later on the **Consent & Privacy** page, or by SMS (`SAHMATI AI NA`).")
+    with st.expander(f"📄 Read the privacy notice first / पहले निजता सूचना पढ़ें (v{consent.NOTICE_VERSION})",
+                     expanded=True):
+        st.markdown(consent.notice("hi" if lang == "hi" else "or" if lang == "or" else "en"))
     picks = {}
     for key, text in consent.PURPOSES.items():
         picks[key] = st.checkbox(f"**{text}**  \n{consent.PURPOSES_HI[key]}", value=key == "process_ledger",
@@ -167,11 +170,26 @@ else:
             st.markdown(md)
             st.download_button("Download case pack (.md)", md, file_name=f"casepack_{pick}.md")
             st.download_button("Download case data (.json)", js, file_name=f"casepack_{pick}.json")
-            if st.button("Mark as filed by me on the ODR portal"):
-                approvals.log_event("owner_filed_odr", invoice_no=pick, buyer=row["buyer_name"],
-                                    stage_label=STAGE_LABEL[stage])
-                approvals.record_sent(pick, int(stage))
-                st.rerun()
+            filed = approvals.load_state()["filings"].get(row["buyer_name"])
+            if filed:
+                left = (date.fromisoformat(filed["mediation_due"]) - as_of).days
+                msg = (f"Filed on {filed['filed_on']} (ref {filed['reference'] or '-'}). Mediation must finish by "
+                       f"{filed['mediation_due']} under s.18(3A): **{left} days left**.")
+                if left > 0:
+                    st.success(msg)
+                else:
+                    st.error(msg + " Ask the MSEFC to take up arbitration.")
+            else:
+                st.markdown("**Filed it yourself on the ODR portal? Tell Vasooli so it tracks the 90-day limit.**")
+                f1, f2 = st.columns(2)
+                fdate = f1.date_input("Filed on", value=as_of, key="odr_date")
+                fref = f2.text_input("ODR reference no.", key="odr_ref")
+                if st.button("Mark as filed by me on the ODR portal"):
+                    approvals.record_filing(row["buyer_name"], fdate.isoformat(), fref)
+                    approvals.log_event("owner_filed_odr", invoice_no=pick, buyer=row["buyer_name"],
+                                        filed_on=fdate.isoformat(), reference=fref[:60])
+                    approvals.record_sent(pick, int(stage))
+                    st.rerun()
         else:
             key = (pick, int(stage), lang)
             redraft = st.button("Redraft")

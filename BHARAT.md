@@ -44,6 +44,8 @@ For each pillar: where it applies in the journey, and why Vasooli fails without 
 | Who sees what | Owner sees all. Sahayak sees masked phone and email, and cannot approve. Officer sees only a filed case pack. | `consent.ROLES`, `privacy.mask_for` |
 | Data to the AI model | Only with AI consent, and only after names, phone numbers, emails, Udyam/GSTIN/PAN and UTRs are replaced with tokens; restored locally | `privacy.redact/restore`, `escalation.draft` |
 | Buyers (third parties) | Contacted by email (business contact on the invoice); SMS only after the buyer opts in. A buyer's `STOP` withdraws it at once | `consent.buyer_opt_in` |
+| Notice (DPDP Rules 2025, Rule 3) | A standalone, plain-language notice in English, Hindi and Odia: what data, each purpose, how to withdraw, your rights, how to complain. It is shown before consent, and each consent record stores the notice version | `consent.notice`, `NOTICE_VERSION` |
+| Your rights | **Download my data** (one JSON file), **correct** or **complain** from the page or by SMS `SHIKAYAT <text>`, which works for buyers too. Each complaint gets an id, a 7-day target and the 90-day legal limit (Rule 14(3)), and the grievance officer closes it with a reply | `consent.export_my_data`, `raise_grievance` |
 | Erasure | "Delete my data" removes memory, messages, logs and case packs, keeps an erasure receipt, and resets consent | `consent.erase_all` |
 
 *Where:* step 1, before the ledger is read; again before every AI call, every send and every bank fetch.
@@ -91,6 +93,9 @@ makes the officer's job faster.
 - **Record of decisions:** every scan, draft, approval, refusal, payment, hold and consent change goes into
   a log where each entry carries the SHA-256 hash of the one before. Editing any past line breaks the chain
   at that point, and the check runs on the Bank & records page.
+- **After filing:** the owner records the ODR reference. Vasooli then tracks the **90-day mediation limit
+  under the new s.18(3A)** (MSMED Amendment Act, 2026). It shows days left on the dashboard and in the
+  daily report, and says when to ask the Council for arbitration.
 - **Status view:** the dashboard and SMS `HAAL 115` show any bill's status; a daily report lists what is
   waiting for a decision.
 - **Human approval before anything irreversible:**
@@ -132,7 +137,21 @@ makes the officer's job faster.
 | Paid between plan and approval | Send re-checks the ledger and refuses | yes |
 | Email server down | Not recorded as sent; retried later by the owner | yes |
 | Udyam not in the registry / invalid | Not in registry: says "not verified" and uses the settings value. Invalid format: interest claims off, gentle reminders only | yes |
+| Mediation runs past 90 days | Case shown in red with the next step (ask the MSEFC for arbitration) | yes |
+| Complaint not answered | Listed as overdue after the 90-day legal limit | yes |
 | Audit log edited | Chain check fails at the edited line | yes |
+
+## Law the reminders now use (from research, Dec 2026)
+
+- **s.37(2)(g) Income-tax Act, 2025** (earlier s.43B(h)): a buyer that pays a micro or small enterprise late
+  can deduct the expense only in the year it pays. Every firm reminder says so in all three languages; the
+  sources treat it as a strong pressure point.
+- **TReDS mandate**: CPSE buyers must settle MSE invoices on TReDS (notification of 30 June 2026, written into
+  the 2026 Act). Reminders to CPSEs offer settlement there.
+- **s.18(3A)**: mediation has to finish within 90 days of reference. Vasooli tracks this after filing.
+- **ss.15-16 are unchanged** by the 2026 amendment, so the 45-day limit and the 3x bank rate interest still hold.
+
+These summaries come from published commentary; check commencement dates in the Gazette before relying on them.
 
 ## Also declared
 
@@ -149,7 +168,7 @@ makes the officer's job faster.
 ## Run it
 ```bash
 pip install -r requirements.txt
-pytest -q                          # 69 tests
+pytest -q                          # 76 tests
 streamlit run app.py               # consent screen first; pages: Consent & Privacy, Basic phone, Bank & records
 python -m vasooli.reset_demo       # back to a clean demo
 ```
