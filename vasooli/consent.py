@@ -29,8 +29,10 @@ CONSENT_FILE = DATA_DIR / "consent.json"
 GRIEVANCE_FILE = DATA_DIR / "grievances.json"
 GRIEVANCE_LIMIT_DAYS = 90     # DPDP Rules 2025, Rule 14(3): respond within a reasonable period, at most 90 days
 GRIEVANCE_TARGET_DAYS = 7     # what Vasooli promises
-GRIEVANCE_CONTACT = os.getenv("VASOOLI_GRIEVANCE_CONTACT", "grievance@vasooli.example (synthetic)")
-DPB_LINK = "Data Protection Board of India (via its official complaint channel)"
+GRIEVANCE_CONTACT = os.getenv("VASOOLI_GRIEVANCE_CONTACT", "grievance@vasooli.example")
+DPB_LINK = {"en": "Data Protection Board of India (through its official complaint channel)",
+            "hi": "भारतीय डेटा संरक्षण बोर्ड (उसके आधिकारिक शिकायत माध्यम से)",
+            "or": "ଭାରତୀୟ ଡାଟା ସୁରକ୍ଷା ବୋର୍ଡ (ଏହାର ସରକାରୀ ଅଭିଯୋଗ ମାଧ୍ୟମରେ)"}
 
 # Consent notice (DPDP Rules 2025, Rule 3): standalone, plain language, itemised data and purposes, how to
 # withdraw, how to use your rights and complain. Every consent record stores the notice version shown.
@@ -78,7 +80,8 @@ go to {contact}; we reply within {target} days and never later than {limit} days
 
 def notice(lang: str = "en") -> str:
     return NOTICE.get(lang, NOTICE["en"]).format(v=NOTICE_VERSION, contact=GRIEVANCE_CONTACT,
-                                                 target=GRIEVANCE_TARGET_DAYS, limit=GRIEVANCE_LIMIT_DAYS, dpb=DPB_LINK)
+                                                 target=GRIEVANCE_TARGET_DAYS, limit=GRIEVANCE_LIMIT_DAYS,
+                                                 dpb=DPB_LINK.get(lang, DPB_LINK["en"]))
 
 PURPOSES = {
     "process_ledger": "Read your ledger and work out who owes what, with interest under the MSMED Act.",

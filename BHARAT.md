@@ -60,7 +60,23 @@ model, or messaging a buyer who didn't agree to SMS, breaks the owner's trust an
 - **Assisted mode:** a CSC operator or the owner's accountant (the sahayak) prepares everything on the
   dashboard but cannot approve. The approval goes to the owner's own phone as a 4-digit code
   (`HAAN 4896`), so the owner stays in charge without using the app.
-- **Disability:** the whole journey works by SMS and IVR keypad digits (1 = dues, 2 = decisions, 0 = help),
+- **Spoken phone line (IVR) in Hindi, Odia and English:** the owner calls and presses keys.
+  - Keys: 1 = what I'm owed, 2 = decisions waiting with their codes, 3 = approve (enter the code, then 1 to send
+    or 2 to cancel), 0 = help.
+  - Vasooli answers by voice, joining pre-recorded clips the way telephone IVRs do: phrases plus Indian number
+    words ("ikattis lakh unhattar hazaar rupaye").
+  - Nothing goes to a speech service during a call, so it works offline. Only bill numbers, amounts and codes are
+    spoken, never buyer names.
+  - Same rules as SMS: only the owner's phone can approve, and a legal notice still needs the typed name, so it
+    can't be approved by keypad.
+  - Clips: Microsoft neural voices for Hindi and English, Meta's open MMS model for Odia, all 8 kHz telephone
+    audio. Production would use a recorded human voice or Bhashini. `vasooli/ivr.py`, `tools/make_ivr_audio.py`.
+- **One language on screen:** a single picker applies to every page, menus included, so nothing is mixed.
+  - The choice is kept in the address (`?lang=or`), so it survives a reload or a shared link.
+  - The buyer letter defaults to the same language and can be changed per letter.
+  - The ODR case file stays in English, the portal's language.
+  - Tests render every page in Hindi and in Odia and check that no other Indian script appears.
+- **Disability:** the whole journey works by SMS or by the spoken phone line (1 = dues, 2 = decisions, 0 = help),
   with no screen reading needed.
 
 *Where:* every owner touchpoint. *Why it fails without it:* the users who lose most are exactly the ones
@@ -168,8 +184,8 @@ These summaries come from published commentary; check commencement dates in the 
 ## Run it
 ```bash
 pip install -r requirements.txt
-pytest -q                          # 76 tests
-streamlit run app.py               # consent screen first; pages: Consent & Privacy, Basic phone, Bank & records
+pytest -q                          # 88 tests
+streamlit run app.py               # consent screen first; language picker in the sidebar
 python -m vasooli.reset_demo       # back to a clean demo
 ```
 Demo phones (synthetic): owner `9000000001`, sahayak `9000000002`, buyer Utkal `9437000002`.

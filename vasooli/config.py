@@ -60,6 +60,7 @@ class Settings:
     owner_phone: str = os.getenv("VASOOLI_OWNER_PHONE", "9000000001")
     sahayak_phone: str = os.getenv("VASOOLI_SAHAYAK_PHONE", "9000000002")
     sms_lang: str = os.getenv("VASOOLI_SMS_LANG", "hi")
+    ui_lang: str = os.getenv("VASOOLI_UI_LANG", "en")   # dashboard and phone-call language: en, hi or or
     # Reading replies: IMAP if configured, else .eml files dropped in data/inbox/.
     imap_host: str = os.getenv("VASOOLI_IMAP_HOST", "imap.gmail.com")
     # Allow stage-1 gentle reminders to go without approval.
