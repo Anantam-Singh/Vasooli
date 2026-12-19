@@ -59,20 +59,40 @@ SECTIONS = [
     {"id": "24", "title": "Overriding effect",
      "text": "Sections 15 to 23 have effect notwithstanding anything inconsistent in any other law.",
      "used_for": "contract terms can't waive the interest", "keys": "override overriding notwithstanding contract waive"},
+    # ---- Added by later law (summaries from published commentary; confirm commencement before relying) ----
+    {"id": "18(3A)", "cite": "s.18(3A) (MSMED Amendment Act, 2026)", "title": "90-day limit for mediation",
+     "text": "Inserted by the MSMED (Amendment) Act, 2026: mediation of a reference made to the Facilitation "
+             "Council has to be completed within 90 days from the date of reference.",
+     "used_for": "deadline to track after filing on the MSME ODR portal",
+     "keys": "mediation 90 days deadline amendment 2026 timeline filed file filing after long take reference odr track"},
+    {"id": "TReDS", "cite": "TReDS mandate (MSMED Amendment Act, 2026)", "title": "CPSE buyers settle through TReDS",
+     "text": "Central Public Sector Enterprises must settle invoices of micro and small enterprises through an "
+             "RBI-authorised Trade Receivables Discounting System (TReDS) platform (Ministry notification of "
+             "30 June 2026, written into the Act by the 2026 amendment once commenced).",
+     "used_for": "CPSE buyers: ask for settlement on TReDS; the supplier can get paid early",
+     "keys": "treds cpse psu public sector discounting rxil m1xchange invoicemart"},
+    {"id": "IT37", "cite": "s.37(2)(g) Income-tax Act, 2025 (earlier s.43B(h), 1961 Act)",
+     "title": "Late payments to micro/small enterprises deductible only when paid",
+     "text": "A buyer that pays a micro or small enterprise later than the MSMED Act time limit (45 days with a "
+             "written agreement, 15 days without) can deduct that expense only in the year it actually pays, not "
+             "the year it was incurred. In force under the Income-tax Act, 2025 from 1 April 2026.",
+     "used_for": "pressure point: paying late raises the buyer's tax for the year",
+     "keys": "43b 43bh 37 2 g income-tax act 2025 disallowed until paid 45 day rule expense"},
 ]
 
 _BY_ID = {s["id"]: s for s in SECTIONS}
-STAGE_SECTIONS = {1: [], 2: ["15", "16"], 3: ["15", "16", "17", "18"], 4: ["15", "16", "17", "18", "19"]}
+STAGE_SECTIONS = {1: [], 2: ["15", "16", "IT37"], 3: ["15", "16", "17", "18"], 4: ["15", "16", "17", "18", "18(3A)", "19"]}
 
 
 def section(sec_id: str) -> dict:
-    return _BY_ID[sec_id.strip().lower().removeprefix("s.").removeprefix("section").strip()]
+    key = sec_id.strip().removeprefix("s.").removeprefix("section").strip()
+    return _BY_ID.get(key) or _BY_ID[key.lower()]
 
 
 def search(question: str, k: int = 3) -> list[dict]:
     """Rank sections by keyword overlap with the question. A section number in the question wins."""
     q = question.lower()
-    hits = {m for m in re.findall(r"(?:s\.|section)\s*(\d+\(?[a-z]?\)?)", q) if m in _BY_ID}
+    hits = {m for m in re.findall(r"(?:s\.|section)\s*(\d+(?:\(\w+\))?)", q) if m in _BY_ID}
     words = set(re.findall(r"[a-z0-9]+", q))
     scored = []
     for s in SECTIONS:
@@ -89,4 +109,4 @@ def for_stage(stage: int) -> list[dict]:
 
 
 def _public(s: dict) -> dict:
-    return {"section": f"s.{s['id']}", "title": s["title"], "says": s["text"], "used_for": s["used_for"]}
+    return {"section": s.get("cite", f"s.{s['id']}"), "title": s["title"], "says": s["text"], "used_for": s["used_for"]}
