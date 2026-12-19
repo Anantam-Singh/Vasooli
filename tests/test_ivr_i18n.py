@@ -147,7 +147,8 @@ def test_pages_have_no_hardcoded_indian_language_text():
 @pytest.mark.parametrize("lang,other", [("hi", ODIA), ("or", DEVANAGARI)])
 def test_rendered_pages_show_only_the_chosen_language(lang, other):
     from streamlit.testing.v1 import AppTest
-    for page in ("views/home.py", "views/consent_privacy.py", "views/basic_phone.py", "views/bank_records.py"):
+    for page in ("views/home.py", "views/consent_privacy.py", "views/basic_phone.py", "views/bank_records.py",
+                 "views/district.py", "views/drills.py"):
         at = AppTest.from_file(str(ROOT / page), default_timeout=30)
         at.session_state["ui_lang"] = lang
         at.run()
@@ -158,3 +159,63 @@ def test_rendered_pages_show_only_the_chosen_language(lang, other):
         assert not other.search(joined), (page, lang)
         own = DEVANAGARI if lang == "hi" else ODIA
         assert own.search(joined), (page, lang)
+
+
+# ---------- retries, drills, district ----------
+
+def test_mail_server_down_queues_then_delivers_on_retry():
+    from unittest import mock
+    with mock.patch.object(approvals, "deliver", side_effect=ConnectionRefusedError("down")):
+        r = m.send_reminder("SSF/26-27/115", "S", "B", AS_OF)
+    assert r["queued"] and not r["sent"] and approvals.load_state()["sent"] == {}
+    item = approvals.retry_items()[0]
+    assert item["attempts"] == 1 and item["next_try"]
+    assert m.retry_deliveries(AS_OF)["tried"] == []                # not due yet
+    out = m.retry_deliveries(AS_OF, force=True)
+    assert out["tried"][0]["sent"] and approvals.retry_items() == []
+    assert approvals.load_state()["sent"]["SSF/26-27/115"]["stage"] == 2
+
+
+def test_retry_gives_up_after_backoff_schedule():
+    for _ in range(len(approvals.RETRY_BACKOFF_MIN) + 1):
+        item = approvals.queue_retry("SSF/26-27/115", 2, "S", "B", "timeout")
+    assert item["status"] == "failed" and item["next_try"] is None
+
+
+def test_retry_is_dropped_when_no_longer_right():
+    from unittest import mock
+    with mock.patch.object(approvals, "deliver", side_effect=TimeoutError()):
+        m.send_reminder("SSF/26-27/115", "S", "B", AS_OF)
+    m.hold_invoice("SSF/26-27/115", "buyer disputes", None, AS_OF)
+    m.retry_deliveries(AS_OF, force=True)
+    assert approvals.retry_items() == [] and approvals.load_state()["sent"] == {}
+
+
+def test_all_failure_drills_pass_and_leave_real_data_alone():
+    from vasooli import drills
+    before = approvals.STATE_FILE
+    res = drills.run_all()
+    assert [r["key"] for r in res if not r["passed"]] == []
+    assert approvals.STATE_FILE == before and not before.exists()
+    for r in res:
+        assert i18n.t("dr_" + r["key"], "or") and i18n.t(f"dr_{r['key']}_r", "hi")
+
+
+def test_district_totals_hide_small_groups_and_name_no_one():
+    from datetime import date
+    from vasooli import district
+    ents = district.generate(40, date(2026, 12, 19))
+    r = district.assess_portfolio(ents, date(2026, 12, 19), 6.25)
+    assert r["enterprises"] == 40 and r["principal"] > 0 and r["invoices_per_sec"] > 0
+    assert (r["blocks"]["enterprises"] >= district.K_MIN).all()
+    assert (r["buyer_types"]["enterprises"] >= district.K_MIN).all()
+    assert not any(c in r["blocks"].columns for c in ("buyer_name", "invoice_no", "id"))
+    assert district.generate(5, seed=1) == district.generate(5, seed=1)
+    c = district.monthly_cost(200)
+    assert 5 < c["per_enterprise_low"] < c["per_enterprise_high"] < 20
+
+
+def test_today_listen_matches_screen_numbers():
+    clips = ivr.dues_clips(8, 3169465.74, 108965.74)
+    said = ivr.transcript(clips, "en")
+    assert "eight" in said and "thirty one lakh sixty nine thousand" in said and "one lakh nine thousand" in said

@@ -60,6 +60,9 @@ model, or messaging a buyer who didn't agree to SMS, breaks the owner's trust an
 - **Assisted mode:** a CSC operator or the owner's accountant (the sahayak) prepares everything on the
   dashboard but cannot approve. The approval goes to the owner's own phone as a 4-digit code
   (`HAAN 4896`), so the owner stays in charge without using the app.
+- **Today card with a Listen button:** the dashboard opens with three big numbers (money owed, decisions
+  waiting, buyer replies). **🔊 Listen** reads the same figures aloud in the chosen language, using the
+  phone-line voice, for owners who would rather hear than read.
 - **Spoken phone line (IVR) in Hindi, Odia and English:** the owner calls and presses keys.
   - Keys: 1 = what I'm owed, 2 = decisions waiting with their codes, 3 = approve (enter the code, then 1 to send
     or 2 to cancel), 0 = help.
@@ -125,6 +128,10 @@ makes the officer's job faster.
 - **Peak days:** month-end, GST due dates (11th, 20th) and the end of March, when owners chase dues to pay
   wages and taxes. A 10,000-invoice ledger is fully assessed in **0.6 s** on a laptop. The work is per
   enterprise and has no shared state, so it scales by adding workers.
+- **District view (DIC)** page: 200 synthetic Khordha enterprises (about 4,700 bills) are run through the
+  same code the owner uses and assessed in 2-4 s, timed live on screen. A button pushes an SMS burst
+  through the real offline queue and times it. The officer sees totals by block and buyer type only:
+  no business, buyer or bill is named, and any group of fewer than 5 enterprises is hidden.
 - **Running cost per enterprise per month** (estimates; prices vary by provider):
   - About 30 owner SMS at roughly ₹0.15-0.25 each: about ₹5-8.
   - AI drafting is optional. Fixed templates cost nothing; a free-tier or open-source model works too.
@@ -136,6 +143,9 @@ makes the officer's job faster.
   4. Expand to Cuttack and Ganjam once recovery beats 25%.
 
 ## Exception and failure design (also the tie-breaker)
+
+The **Failure drills** page runs ten of these for real, on demand, in a throw-away copy of the data, and
+shows what happened with evidence (for example "broken_at_line=2"). The judges can press the button.
 
 | Failure | What Vasooli does | Tested |
 |---|---|---|
@@ -151,7 +161,8 @@ makes the officer's job faster.
 | Buyer says "paid" | Matched against the bank feed (Account Aggregator); recorded only by the owner | yes |
 | Buyer promises a date or disputes | Hold until the date, or until a human resolves it | yes |
 | Paid between plan and approval | Send re-checks the ledger and refuses | yes |
-| Email server down | Not recorded as sent; retried later by the owner | yes |
+| Email server down | Not recorded as sent. The approval waits in a retry queue (5 min, 30 min, 2 h, 12 h), then the owner is told | yes |
+| Buyer pays, or a hold starts, while a retry is waiting | Every retry re-runs the checks; the stale message is dropped, not sent | yes |
 | Udyam not in the registry / invalid | Not in registry: says "not verified" and uses the settings value. Invalid format: interest claims off, gentle reminders only | yes |
 | Mediation runs past 90 days | Case shown in red with the next step (ask the MSEFC for arbitration) | yes |
 | Complaint not answered | Listed as overdue after the 90-day legal limit | yes |
@@ -184,7 +195,7 @@ These summaries come from published commentary; check commencement dates in the 
 ## Run it
 ```bash
 pip install -r requirements.txt
-pytest -q                          # 88 tests
+pytest -q                          # 94 tests
 streamlit run app.py               # consent screen first; language picker in the sidebar
 python -m vasooli.reset_demo       # back to a clean demo
 ```

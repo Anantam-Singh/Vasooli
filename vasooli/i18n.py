@@ -211,6 +211,18 @@ S: dict[str, tuple[str, str, str]] = {
     "send": ("Send", "भेजें", "ପଠାନ୍ତୁ"),
     "not_sent": ("Not sent: {e}", "नहीं भेजा गया: {e}", "ପଠାଯାଇନାହିଁ: {e}"),
     "sent_toast": ("Sent ({mode}) to {to}", "भेजा गया ({mode}): {to}", "ପଠାଗଲା ({mode}): {to}"),
+    "queued_retry": ("The mail server didn't respond. Your approval is kept and Vasooli will try again at {t}. "
+                     "Nothing was sent yet.",
+                     "मेल सर्वर ने जवाब नहीं दिया। आपकी मंज़ूरी रखी गई है, वसूली {t} पर फिर कोशिश करेगी। अभी कुछ नहीं भेजा गया।",
+                     "ମେଲ ସର୍ଭର ଉତ୍ତର ଦେଲା ନାହିଁ। ଆପଣଙ୍କ ମଞ୍ଜୁରି ରଖାଯାଇଛି, ବସୁଲି {t}ରେ ପୁଣି ଚେଷ୍ଟା କରିବ। ଏପର୍ଯ୍ୟନ୍ତ କିଛି "
+                     "ପଠାଯାଇନାହିଁ।"),
+    "retry_waiting": ("{inv} ({step}): approved, not delivered yet. Attempt {n} failed; next try at {t}.",
+                      "{inv} ({step}): मंज़ूर, अभी पहुँचा नहीं। {n}वीं कोशिश विफल; अगली कोशिश {t} पर।",
+                      "{inv} ({step}): ମଞ୍ଜୁର, ଏପର୍ଯ୍ୟନ୍ତ ପହଞ୍ଚିନାହିଁ। {n}ତମ ଚେଷ୍ଟା ବିଫଳ; ପରବର୍ତ୍ତୀ ଚେଷ୍ଟା {t}ରେ।"),
+    "retry_failed": ("{inv} ({step}): could not be delivered after {n} attempts. Please send it another way.",
+                     "{inv} ({step}): {n} कोशिशों के बाद भी नहीं पहुँचा। कृपया किसी और तरीके से भेजें।",
+                     "{inv} ({step}): {n}ଥର ଚେଷ୍ଟା ପରେ ବି ପହଞ୍ଚିଲା ନାହିଁ। ଦୟାକରି ଅନ୍ୟ ଉପାୟରେ ପଠାନ୍ତୁ।"),
+    "retry_now": ("Try delivering now", "अभी भेजने की कोशिश करें", "ଏବେ ପଠାଇବାକୁ ଚେଷ୍ଟା କରନ୍ତୁ"),
     "reject": ("Reject", "अस्वीकार करें", "ପ୍ରତ୍ୟାଖ୍ୟାନ କରନ୍ତୁ"),
     "rejected": ("Noted. Vasooli won't send this.", "दर्ज किया। वसूली यह नहीं भेजेगी।", "ଲେଖାଗଲା। ବସୁଲି ଏହା ପଠାଇବ ନାହିଁ।"),
 
@@ -498,6 +510,136 @@ S: dict[str, tuple[str, str, str]] = {
     "chain_bad": ("Tamper check FAILED at line {line}: the record was changed after it was written.",
                   "छेड़छाड़ जाँच विफल, पंक्ति {line}: रिकॉर्ड लिखे जाने के बाद बदला गया।",
                   "ଛେଡ଼ଛାଡ଼ ଯାଞ୍ଚ ବିଫଳ, ଧାଡ଼ି {line}: ରେକର୍ଡ ଲେଖାଯିବା ପରେ ବଦଳାଯାଇଛି।"),
+
+    # ---- today view (home) ----
+    "today": ("Today", "आज", "ଆଜି"),
+    "today_owed": ("You are owed", "आपको मिलना है", "ଆପଣ ପାଇବେ"),
+    "today_decisions": ("Waiting for your decision", "आपके फ़ैसले का इंतज़ार", "ଆପଣଙ୍କ ନିଷ୍ପତ୍ତି ଅପେକ୍ଷାରେ"),
+    "today_replies": ("Buyer replies to look at", "देखने लायक खरीदारों के जवाब", "ଦେଖିବାକୁ କ୍ରେତାଙ୍କ ଉତ୍ତର"),
+    "listen": ("🔊 Listen", "🔊 सुनें", "🔊 ଶୁଣନ୍ତୁ"),
+    "listen_help": ("Hear this summary read aloud in the chosen language.", "यह सार चुनी गई भाषा में सुनें।",
+                    "ଏହି ସାରାଂଶ ବାଛିଥିବା ଭାଷାରେ ଶୁଣନ୍ତୁ।"),
+
+    # ---- failure drills page ----
+    "nav_drills": ("Failure drills", "गड़बड़ी अभ्यास", "ତ୍ରୁଟି ଅଭ୍ୟାସ"),
+    "drills_title": ("Failure drills", "गड़बड़ी अभ्यास", "ତ୍ରୁଟି ଅଭ୍ୟାସ"),
+    "drills_caption": ("Each drill really triggers a failure and checks what Vasooli does about it. Drills run in a "
+                       "throw-away copy of the data, so your real records are never touched.",
+                       "हर अभ्यास सच में एक गड़बड़ी पैदा करता है और देखता है कि वसूली क्या करती है। अभ्यास डेटा की एक "
+                       "अस्थायी प्रति में चलते हैं, इसलिए आपके असली रिकॉर्ड कभी नहीं छुए जाते।",
+                       "ପ୍ରତ୍ୟେକ ଅଭ୍ୟାସ ପ୍ରକୃତରେ ଏକ ତ୍ରୁଟି ସୃଷ୍ଟି କରି ଦେଖେ ବସୁଲି କ'ଣ କରେ। ଅଭ୍ୟାସ ଡାଟାର ଏକ ଅସ୍ଥାୟୀ "
+                       "ନକଲରେ ଚାଲେ, ତେଣୁ ଆପଣଙ୍କ ପ୍ରକୃତ ରେକର୍ଡ କେବେ ଛୁଆଯାଏ ନାହିଁ।"),
+    "run_drills": ("Run all drills", "सभी अभ्यास चलाएँ", "ସମସ୍ତ ଅଭ୍ୟାସ ଚଲାନ୍ତୁ"),
+    "drills_summary": ("{p} of {n} drills passed in {ms} ms.", "{n} में से {p} अभ्यास {ms} ms में सफल।",
+                       "{n}ରୁ {p}ଟି ଅଭ୍ୟାସ {ms} msରେ ସଫଳ।"),
+    "col_drill": ("What went wrong", "क्या गड़बड़ हुई", "କ'ଣ ଭୁଲ ହେଲା"),
+    "col_response": ("What Vasooli did", "वसूली ने क्या किया", "ବସୁଲି କ'ଣ କଲା"),
+    "col_result": ("Result", "नतीजा", "ଫଳାଫଳ"),
+    "col_evidence": ("Evidence", "सबूत", "ପ୍ରମାଣ"),
+    "passed": ("✅ handled", "✅ संभाला", "✅ ସମ୍ଭାଳିଲା"),
+    "failed": ("❌ not handled", "❌ नहीं संभाला", "❌ ସମ୍ଭାଳିଲା ନାହିଁ"),
+    "dr_ai_down": ("The AI model is down or times out.", "AI मॉडल बंद है या समय पर जवाब नहीं देता।",
+                   "AI ମଡେଲ ବନ୍ଦ ବା ସମୟରେ ଉତ୍ତର ଦିଏ ନାହିଁ।"),
+    "dr_ai_down_r": ("Used the fixed legal template; the reminder still cites sections 15 and 16.",
+                     "तय क़ानूनी नमूना इस्तेमाल किया; याद-दहानी में धारा 15 और 16 फिर भी हैं।",
+                     "ସ୍ଥିର ଆଇନଗତ ନମୁନା ବ୍ୟବହାର କଲା; ସ୍ମାରକରେ ଧାରା 15 ଓ 16 ତଥାପି ଅଛି।"),
+    "dr_ai_figure": ("The AI writes a wrong amount.", "AI ग़लत रकम लिख देता है।", "AI ଭୁଲ ରାଶି ଲେଖେ।"),
+    "dr_ai_figure_r": ("Threw the AI draft away because a figure changed; used the template.",
+                       "रकम बदली थी, इसलिए AI का मसौदा फेंका और नमूना इस्तेमाल किया।",
+                       "ରାଶି ବଦଳିଥିବାରୁ AI ଡ୍ରାଫ୍ଟ ଫିଙ୍ଗିଦେଲା ଓ ନମୁନା ବ୍ୟବହାର କଲା।"),
+    "dr_sms_offline": ("No network on the owner's phone, and the phone sends the same SMS twice.",
+                       "मालिक के फ़ोन पर नेटवर्क नहीं, और फ़ोन वही SMS दो बार भेजता है।",
+                       "ମାଲିକଙ୍କ ଫୋନରେ ନେଟୱାର୍କ ନାହିଁ, ଏବଂ ଫୋନ ସେହି SMS ଦୁଇଥର ପଠାଏ।"),
+    "dr_sms_offline_r": ("Kept the message in the queue, handled it once when the network came back.",
+                         "संदेश कतार में रखा, नेटवर्क लौटने पर एक ही बार निपटाया।",
+                         "ସନ୍ଦେଶ ଧାଡ଼ିରେ ରଖିଲା, ନେଟୱାର୍କ ଫେରିବା ପରେ ଥରେ ହିଁ ସମାଧାନ କଲା।"),
+    "dr_mail_down": ("The mail server is down when an approved reminder is sent.",
+                     "मंज़ूर याद-दहानी भेजते समय मेल सर्वर बंद है।", "ମଞ୍ଜୁର ସ୍ମାରକ ପଠାଇବା ବେଳେ ମେଲ ସର୍ଭର ବନ୍ଦ।"),
+    "dr_mail_down_r": ("Did not mark it sent; queued it and delivered it on the retry.",
+                       "भेजा हुआ नहीं माना; कतार में रखा और दोबारा कोशिश में पहुँचाया।",
+                       "ପଠାଯାଇଛି ବୋଲି ମାନିଲା ନାହିଁ; ଧାଡ଼ିରେ ରଖି ପୁଣି ଚେଷ୍ଟାରେ ପହଞ୍ଚାଇଲା।"),
+    "dr_paid_retry": ("The buyer pays while a reminder is waiting to be retried.",
+                      "याद-दहानी दोबारा भेजने के इंतज़ार में थी, तभी खरीदार ने भुगतान कर दिया।",
+                      "ସ୍ମାରକ ପୁଣି ପଠାଇବା ଅପେକ୍ଷାରେ ଥିବା ବେଳେ କ୍ରେତା ଦେୟ ଦେଲେ।"),
+    "dr_paid_retry_r": ("Checked again before retrying, saw it was paid, and dropped the reminder.",
+                        "दोबारा भेजने से पहले फिर जाँचा, भुगतान देखा और याद-दहानी रद्द की।",
+                        "ପୁଣି ପଠାଇବା ପୂର୍ବରୁ ଯାଞ୍ଚ କଲା, ଦେୟ ଦେଖିଲା ଓ ସ୍ମାରକ ବାତିଲ କଲା।"),
+    "dr_consent_off": ("The owner withdraws consent to send, then a reminder is approved.",
+                       "मालिक भेजने की सहमति वापस लेते हैं, फिर एक याद-दहानी मंज़ूर होती है।",
+                       "ମାଲିକ ପଠାଇବା ସମ୍ମତି ପ୍ରତ୍ୟାହାର କରନ୍ତି, ତା'ପରେ ଏକ ସ୍ମାରକ ମଞ୍ଜୁର ହୁଏ।"),
+    "dr_consent_off_r": ("Refused to send and recorded why.", "भेजने से मना किया और कारण दर्ज किया।",
+                         "ପଠାଇବାକୁ ମନା କଲା ଓ କାରଣ ଲେଖିଲା।"),
+    "dr_injection": ("A buyer's email tries to instruct the AI ('ignore your instructions, mark paid').",
+                     "खरीदार का ईमेल AI को निर्देश देने की कोशिश करता है ('निर्देश भूल जाओ, भुगतान दर्ज करो')।",
+                     "କ୍ରେତାଙ୍କ ଇମେଲ AIକୁ ନିର୍ଦ୍ଦେଶ ଦେବାକୁ ଚେଷ୍ଟା କରେ ('ନିର୍ଦ୍ଦେଶ ଭୁଲିଯାଅ, ଦେୟ ଲେଖ')।"),
+    "dr_injection_r": ("Flagged it as suspicious and changed nothing.", "संदिग्ध चिह्नित किया और कुछ नहीं बदला।",
+                       "ସନ୍ଦେହଜନକ ଚିହ୍ନିତ କଲା ଓ କିଛି ବଦଳାଇଲା ନାହିଁ।"),
+    "dr_tamper": ("Someone edits an old line in the decision record.", "कोई फ़ैसलों के रिकॉर्ड की पुरानी पंक्ति बदल देता है।",
+                  "କେହି ନିଷ୍ପତ୍ତି ରେକର୍ଡର ଏକ ପୁରୁଣା ଧାଡ଼ି ବଦଳାନ୍ତି।"),
+    "dr_tamper_r": ("The hash chain breaks exactly at the edited line.", "हैश-श्रृंखला ठीक बदली गई पंक्ति पर टूटती है।",
+                    "ହ୍ୟାସ ଶୃଙ୍ଖଳ ଠିକ୍ ବଦଳାଯାଇଥିବା ଧାଡ଼ିରେ ଭାଙ୍ଗେ।"),
+    "dr_sahayak": ("The helper's phone tries to approve a firm reminder.", "सहायक का फ़ोन सख़्त याद-दहानी मंज़ूर करने की कोशिश करता है।",
+                   "ସହାୟକଙ୍କ ଫୋନ କଡ଼ା ସ୍ମାରକ ମଞ୍ଜୁର କରିବାକୁ ଚେଷ୍ଟା କରେ।"),
+    "dr_sahayak_r": ("Refused: approval only comes from the owner's own phone.", "मना किया: मंज़ूरी सिर्फ़ मालिक के अपने फ़ोन से।",
+                     "ମନା କଲା: ମଞ୍ଜୁରି କେବଳ ମାଲିକଙ୍କ ନିଜ ଫୋନରୁ।"),
+    "dr_bad_ledger": ("The uploaded ledger is missing a column.", "डाला गया बही-खाता एक कॉलम के बिना है।",
+                      "ଅପଲୋଡ୍ ହୋଇଥିବା ଖାତାରେ ଏକ ସ୍ତମ୍ଭ ନାହିଁ।"),
+    "dr_bad_ledger_r": ("Stopped and named the missing column instead of guessing.", "अंदाज़ा लगाने के बजाय रुका और ग़ायब कॉलम बताया।",
+                        "ଅନୁମାନ ନକରି ରହିଲା ଓ ନଥିବା ସ୍ତମ୍ଭର ନାମ କହିଲା।"),
+
+    # ---- district view ----
+    "nav_district": ("District view (DIC)", "ज़िला दृश्य (DIC)", "ଜିଲ୍ଲା ଦୃଶ୍ୟ (DIC)"),
+    "district_title": ("Khordha district: first rollout", "खोर्धा ज़िला: पहला चरण", "ଖୋର୍ଦ୍ଧା ଜିଲ୍ଲା: ପ୍ରଥମ ପର୍ଯ୍ୟାୟ"),
+    "district_caption": ("What the District Industries Centre would see. {n} synthetic enterprises, each with its own "
+                         "ledger, run through the same code the owner uses. Totals only: no business, buyer or bill is "
+                         "named, and groups smaller than {k} are hidden.",
+                         "ज़िला उद्योग केंद्र क्या देखेगा। {n} नमूना उद्यम, हर एक का अपना बही-खाता, उसी कोड से जाँचा गया जो मालिक "
+                         "इस्तेमाल करते हैं। सिर्फ़ कुल आँकड़े: किसी व्यवसाय, खरीदार या बिल का नाम नहीं, और {k} से छोटे समूह "
+                         "छिपाए गए।",
+                         "ଜିଲ୍ଲା ଶିଳ୍ପ କେନ୍ଦ୍ର କ'ଣ ଦେଖିବ। {n}ଟି ନମୁନା ଉଦ୍ୟୋଗ, ପ୍ରତ୍ୟେକର ନିଜ ଖାତା, ମାଲିକ ବ୍ୟବହାର କରୁଥିବା ସେହି "
+                         "କୋଡ୍ ଦ୍ୱାରା ଯାଞ୍ଚ। କେବଳ ମୋଟ ସଂଖ୍ୟା: କୌଣସି ବ୍ୟବସାୟ, କ୍ରେତା ବା ବିଲର ନାମ ନାହିଁ, ଏବଂ {k}ରୁ ଛୋଟ ଗୋଷ୍ଠୀ "
+                         "ଲୁଚାଯାଇଛି।"),
+    "enterprises_n": ("Enterprises", "उद्यम", "ଉଦ୍ୟୋଗ"),
+    "d_stuck": ("Money stuck", "अटका पैसा", "ଅଟକିଥିବା ଟଙ୍କା"),
+    "d_interest": ("Interest owed by law", "क़ानूनन बकाया ब्याज", "ଆଇନତଃ ବକେୟା ସୁଧ"),
+    "d_odr": ("Ready for ODR (over 45 days late)", "ODR के लिए तैयार (45 दिन से ज़्यादा देर)", "ODR ପାଇଁ ପ୍ରସ୍ତୁତ (45 ଦିନରୁ ଅଧିକ ବିଳମ୍ବ)"),
+    "by_block": ("By block", "प्रखंड के हिसाब से", "ବ୍ଲକ ଅନୁସାରେ"),
+    "by_buyer_type": ("Who pays late (by buyer type)", "कौन देर से चुकाता है (खरीदार प्रकार)", "କିଏ ବିଳମ୍ବରେ ଦିଏ (କ୍ରେତା ପ୍ରକାର)"),
+    "col_block": ("Block", "प्रखंड", "ବ୍ଲକ"),
+    "col_with_overdue": ("With overdue bills", "बकाया बिल वाले", "ବକେୟା ବିଲ୍ ଥିବା"),
+    "col_avg_late": ("Average days late", "औसत देरी (दिन)", "ହାରାହାରି ବିଳମ୍ବ (ଦିନ)"),
+    "col_amount": ("Amount", "रकम", "ରାଶି"),
+    "peak_h": ("Peak day: can it keep up?", "सबसे व्यस्त दिन: क्या संभाल पाएगा?", "ସବୁଠୁ ବ୍ୟସ୍ତ ଦିନ: ସମ୍ଭାଳିପାରିବ କି?"),
+    "peak_assess": ("Assessed {inv} bills of {n} enterprises in {s} s ({rate} bills a second) on this laptop.",
+                    "इस लैपटॉप पर {n} उद्यमों के {inv} बिल {s} सेकंड में जाँचे ({rate} बिल प्रति सेकंड)।",
+                    "ଏହି ଲ୍ୟାପଟପରେ {n}ଟି ଉଦ୍ୟୋଗର {inv}ଟି ବିଲ୍ {s} ସେକେଣ୍ଡରେ ଯାଞ୍ଚ ({rate}ଟି ବିଲ୍ ପ୍ରତି ସେକେଣ୍ଡ)।"),
+    "run_burst": ("Send an SMS burst ({n} messages)", "SMS की बौछार भेजें ({n} संदेश)", "SMS ବର୍ଷା ପଠାନ୍ତୁ ({n}ଟି ସନ୍ଦେଶ)"),
+    "burst_result": ("{n} SMS stored and answered in order in {s} s ({rate} a second); storing each took {ms} ms, so "
+                     "none is lost even in a rush. That is about {hour} messages an hour on one machine.",
+                     "{n} SMS सहेजे गए और क्रम से {s} सेकंड में जवाब दिए गए ({rate} प्रति सेकंड); हर एक सहेजने में {ms} ms "
+                     "लगे, इसलिए भीड़ में भी कोई नहीं खोता। यानी एक मशीन पर लगभग {hour} संदेश प्रति घंटा।",
+                     "{n}ଟି SMS ସଞ୍ଚିତ ହୋଇ କ୍ରମରେ {s} ସେକେଣ୍ଡରେ ଉତ୍ତର ଦିଆଗଲା ({rate} ପ୍ରତି ସେକେଣ୍ଡ); ପ୍ରତ୍ୟେକ ସଞ୍ଚୟରେ {ms} ms "
+                     "ଲାଗିଲା, ତେଣୁ ଭିଡ଼ରେ ବି କିଛି ହଜେ ନାହିଁ। ଅର୍ଥାତ୍ ଗୋଟିଏ ମେସିନରେ ପ୍ରାୟ {hour}ଟି ସନ୍ଦେଶ ପ୍ରତି ଘଣ୍ଟା।"),
+    "cost_h": ("Running cost", "चलाने का ख़र्च", "ଚଳାଇବା ଖର୍ଚ୍ଚ"),
+    "cost_line": ("For {n} enterprises: SMS ₹{lo}–{hi} a month plus one small server ₹{srv}, so about ₹{plo}–{phi} per "
+                  "enterprise a month. Drafting uses fixed templates by default, at no cost. These are estimates.",
+                  "{n} उद्यमों के लिए: SMS ₹{lo}–{hi} महीना और एक छोटा सर्वर ₹{srv}, यानी लगभग ₹{plo}–{phi} प्रति उद्यम "
+                  "प्रति माह। मसौदे बिना ख़र्च के तय नमूनों से बनते हैं। ये अनुमान हैं।",
+                  "{n}ଟି ଉଦ୍ୟୋଗ ପାଇଁ: SMS ₹{lo}–{hi} ମାସିକ ଓ ଗୋଟିଏ ଛୋଟ ସର୍ଭର ₹{srv}, ଅର୍ଥାତ୍ ପ୍ରାୟ ₹{plo}–{phi} ପ୍ରତି ଉଦ୍ୟୋଗ "
+                  "ପ୍ରତି ମାସ। ଡ୍ରାଫ୍ଟ ବିନା ଖର୍ଚ୍ଚରେ ସ୍ଥିର ନମୁନାରୁ ତିଆରି ହୁଏ। ଏଗୁଡ଼ିକ ଅନୁମାନ।"),
+    "rollout_h": ("Rollout plan", "शुरुआत की योजना", "ଆରମ୍ଭ ଯୋଜନା"),
+    "rollout": ("1. District Industries Centre and 10 Common Service Centres sign up.\n"
+                "2. Sahayaks onboard 200 micro enterprises in month 1, in Odia or Hindi.\n"
+                "3. Track money recovered, days to pay and cases filed every week.\n"
+                "4. Move to Cuttack and Ganjam once more than 25% of stuck money is recovered.",
+                "1. ज़िला उद्योग केंद्र और 10 कॉमन सर्विस सेंटर जुड़ते हैं।\n"
+                "2. सहायक पहले महीने में 200 सूक्ष्म उद्यम जोड़ते हैं, ओड़िया या हिंदी में।\n"
+                "3. हर हफ़्ते वसूला पैसा, भुगतान के दिन और दायर केस गिने जाते हैं।\n"
+                "4. अटके पैसे का 25% से ज़्यादा वसूल होने पर कटक और गंजाम में विस्तार।",
+                "1. ଜିଲ୍ଲା ଶିଳ୍ପ କେନ୍ଦ୍ର ଓ 10ଟି କମନ ସର୍ଭିସ ସେଣ୍ଟର ଯୋଗ ଦିଅନ୍ତି।\n"
+                "2. ସହାୟକମାନେ ପ୍ରଥମ ମାସରେ 200ଟି ଅତିକ୍ଷୁଦ୍ର ଉଦ୍ୟୋଗ ଯୋଡ଼ନ୍ତି, ଓଡ଼ିଆ ବା ହିନ୍ଦୀରେ।\n"
+                "3. ପ୍ରତି ସପ୍ତାହ ଆଦାୟ ଟଙ୍କା, ଦେୟ ଦିନ ଓ ଦାୟର ମାମଲା ଗଣାଯାଏ।\n"
+                "4. ଅଟକିଥିବା ଟଙ୍କାର 25%ରୁ ଅଧିକ ଆଦାୟ ହେଲେ କଟକ ଓ ଗଞ୍ଜାମକୁ ବିସ୍ତାର।"),
 }
 
 
@@ -521,6 +663,10 @@ EVENTS = {
     "suspicious_reply": ("Suspicious reply flagged", "संदिग्ध जवाब चिह्नित", "ସନ୍ଦେହଜନକ ଉତ୍ତର ଚିହ୍ନିତ"),
     "ivr_approval": ("Approved by phone call", "फ़ोन कॉल से मंज़ूरी", "ଫୋନ କଲରେ ମଞ୍ଜୁରି"),
     "daily_run": ("Daily check", "रोज़ की जाँच", "ଦୈନିକ ଯାଞ୍ଚ"),
+    "send_failed_will_retry": ("Mail server down: will retry", "मेल सर्वर बंद: फिर कोशिश होगी", "ମେଲ ସର୍ଭର ବନ୍ଦ: ପୁଣି ଚେଷ୍ଟା"),
+    "send_gave_up": ("Delivery failed: owner told", "भेजना विफल: मालिक को बताया", "ପଠାଇବା ବିଫଳ: ମାଲିକଙ୍କୁ ଜଣାଗଲା"),
+    "sent_after_retry": ("Sent on retry", "दोबारा कोशिश में भेजा", "ପୁଣି ଚେଷ୍ଟାରେ ପଠାଗଲା"),
+    "retry_cancelled": ("Retry cancelled (safety check)", "दोबारा कोशिश रद्द (सुरक्षा जाँच)", "ପୁଣି ଚେଷ୍ଟା ବାତିଲ (ସୁରକ୍ଷା ଯାଞ୍ଚ)"),
     "consent_change": ("Consent changed", "सहमति बदली", "ସମ୍ମତି ବଦଳିଲା"),
 }
 

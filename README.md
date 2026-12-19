@@ -48,7 +48,7 @@ nothing was agreed) and owes compound interest at 3x the RBI bank rate after tha
 python -m venv .venv
 .venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-pytest -q                         # 88 tests
+pytest -q                         # 94 tests
 ```
 
 ### 1. TrueForge agent (the prototype)

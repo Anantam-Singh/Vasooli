@@ -25,5 +25,7 @@ pages = [
     st.Page("views/consent_privacy.py", title=i18n.t("nav_consent", lang), icon="🔒", url_path="consent"),
     st.Page("views/basic_phone.py", title=i18n.t("nav_phone", lang), icon="📱", url_path="phone"),
     st.Page("views/bank_records.py", title=i18n.t("nav_bank", lang), icon="🏦", url_path="bank"),
+    st.Page("views/district.py", title=i18n.t("nav_district", lang), icon="🗺️", url_path="district"),
+    st.Page("views/drills.py", title=i18n.t("nav_drills", lang), icon="🧯", url_path="drills"),
 ]
 st.navigation(pages).run()

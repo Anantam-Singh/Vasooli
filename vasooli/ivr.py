@@ -227,8 +227,13 @@ def _dues(as_of: str | None) -> list[str]:
     if not scan["ok"]:
         return ["not_sent"]
     t = scan["totals"]
-    return (["pending_pre"] + number_clips(t["overdue"]) + ["pending_post", "total"]
-            + amount_clips(t["total_claim"]) + ["interest"] + amount_clips(t["interest_accrued"]))
+    return dues_clips(t["overdue"], t["total_claim"], t["interest_accrued"])
+
+
+def dues_clips(n_bills: int, total: float, interest: float) -> list[str]:
+    """'You have N bills overdue. In total you are owed X rupees, including interest of Y rupees.'"""
+    return (["pending_pre"] + number_clips(n_bills) + ["pending_post", "total"]
+            + amount_clips(total) + ["interest"] + amount_clips(interest))
 
 
 def _decisions(as_of: str | None) -> list[str]:

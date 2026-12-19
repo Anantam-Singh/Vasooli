@@ -7,7 +7,7 @@ from datetime import date, datetime
 
 import streamlit as st
 
-from vasooli import approvals, casepack, consent, i18n, inbox, interop, law, privacy, sms
+from vasooli import approvals, casepack, consent, i18n, inbox, interop, ivr, law, privacy, sms
 from vasooli.config import DATA_DIR, get_settings
 from vasooli.escalation import COOLDOWN_DAYS, Stage, _inr, draft, gate_for, next_stage
 from vasooli.ledger import assess, load_ledger
@@ -84,6 +84,34 @@ df["next_stage"] = [Stage.NONE if str(i) in waiting or str(i) in held else next_
 
 st.header(T("receivables", name=s.supplier_name, date=f"{as_of:%d-%m-%Y}"))
 overdue = df[df["status"] == "overdue"]
+
+# ---- Today: three big numbers and a Listen button, for owners who'd rather not read tables ----
+n_decisions = int((overdue["next_stage"].map(int) > 0).sum())
+try:
+    _replies = [inbox.classify(x, df) for x in inbox.fetch()[0]] if consent.has("read_replies") else []
+except Exception:  # noqa: BLE001  inbox trouble is shown further down
+    _replies = []
+n_replies = sum(1 for r in _replies if not r["handled"] and (r["kind"] != "other" or r["suspicious"]))
+with st.container(border=True):
+    h1, h2 = st.columns([3, 1], vertical_alignment="center")
+    h1.markdown(f"### {T('today')}")
+    listen = h2.button(T("listen"), help=T("listen_help"), width="stretch")
+    st.markdown(f"{T('today_owed')}  \n<span style='font-size:2.4rem;font-weight:700'>"
+                f"{_inr(overdue['total_claim'].sum())}</span>", unsafe_allow_html=True)
+    k2, k3 = st.columns(2)
+    k2.markdown(f"{T('today_decisions')}  \n<span style='font-size:1.8rem;font-weight:600'>{n_decisions}</span>",
+                unsafe_allow_html=True)
+    k3.markdown(f"{T('today_replies')}  \n<span style='font-size:1.8rem;font-weight:600'>{n_replies}</span>",
+                unsafe_allow_html=True)
+    if listen:
+        st.session_state["listen_turn"] = st.session_state.get("listen_turn", 0) + 1
+    if st.session_state.get("listen_turn"):
+        clips = ivr.dues_clips(len(overdue), overdue["total_claim"].sum(), overdue["interest"].sum())
+        a = ivr.audio(clips, L)
+        if a:
+            with st.container(key=f"listen_{st.session_state['listen_turn']}"):
+                st.audio(a[0], format=a[1], autoplay=True)
+        st.caption("🔊 " + ivr.transcript(clips, L))
 _v = interop.verify_udyam(s.supplier_udyam)
 st.info(T("summary", total=_inr(overdue["total_claim"].sum()), interest=_inr(overdue["interest"].sum()),
           n=overdue["buyer_name"].nunique()) + "  \n"
@@ -92,7 +120,8 @@ st.info(T("summary", total=_inr(overdue["total_claim"].sum()), interest=_inr(ove
 if not s.covered_by_msmed:
     st.warning(T("medium_warning"))
 
-c1, c2, c3, c4 = st.columns(4)
+c1, c2 = st.columns(2)
+c3, c4 = st.columns(2)
 c1.metric(T("m_overdue"), len(overdue))
 c2.metric(T("m_principal"), _inr(overdue["outstanding"].sum()))
 c3.metric(T("m_interest"), _inr(overdue["interest"].sum()))
@@ -124,7 +153,19 @@ for inv, h in held.items():
     st.caption("✋ " + T("on_hold", inv=inv, until=T("until", d=h["until"]) if h.get("until") else "",
                          reason=T("kind_promise") if "promise" in h["reason"]
                          else T("kind_dispute") if "dispute" in h["reason"] else h["reason"]))
-queue = overdue[overdue["next_stage"].map(int) > 0].sort_values("days_late", ascending=False)
+for it in approvals.retry_items():
+    if it["status"] == "waiting":
+        st.caption("📮 " + T("retry_waiting", inv=it["invoice_no"], step=stage_name(it["stage"]),
+                             n=it["attempts"], t=it["next_try"]))
+    else:
+        st.error("📮 " + T("retry_failed", inv=it["invoice_no"], step=stage_name(it["stage"]), n=it["attempts"]))
+if any(it["status"] == "waiting" for it in approvals.retry_items()) and st.button(T("retry_now")):
+    from vasooli import mcp_server
+    mcp_server.retry_deliveries(as_of.isoformat(), force=True)
+    st.rerun()
+pending_retry = {it["invoice_no"] for it in approvals.retry_items()}
+queue = overdue[(overdue["next_stage"].map(int) > 0) & ~overdue["invoice_no"].astype(str).isin(pending_retry)]
+queue = queue.sort_values("days_late", ascending=False)
 if queue.empty:
     st.success(T("nothing_to_do"))
 else:
@@ -222,10 +263,15 @@ else:
                 if b1.button(label, type="primary", disabled=not confirm_ok or not row["buyer_email"]):
                     try:
                         out = approvals.deliver(s, row["buyer_email"], subject, body, pick, int(stage))
-                    except (PermissionError, OSError) as e:
+                    except PermissionError as e:
                         approvals.log_event("refused", invoice_no=pick, buyer=row["buyer_name"], stage=int(stage),
                                             reason=str(e) or type(e).__name__)
                         st.error(T("not_sent", e=e or type(e).__name__))
+                    except OSError as e:   # mail server down: keep the approval, retry later with back-off
+                        item = approvals.queue_retry(pick, int(stage), subject, body, f"{type(e).__name__}: {e}")
+                        approvals.log_event("send_failed_will_retry", invoice_no=pick, buyer=row["buyer_name"],
+                                            stage=int(stage), attempts=item["attempts"], next_try=item["next_try"])
+                        st.warning(T("queued_retry", t=item["next_try"]))
                     else:
                         approvals.log_event("approved_and_sent", invoice_no=pick, buyer=row["buyer_name"],
                                             stage=int(stage), stage_label=i18n.t(f"stage_{int(stage)}"),
