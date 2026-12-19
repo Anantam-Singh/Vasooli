@@ -1,0 +1,6 @@
+{
+  "_note": "SYNTHETIC mock of a Udyam verification response, for the prototype only.",
+  "UDYAM-OD-19-0012345": {"enterprise_name": "Sharma Steel Fabricators", "type": "micro", "status": "active",
+                          "major_activity": "manufacturing", "district": "Khordha", "state": "Odisha",
+                          "registered_on": "2021-03-14"}
+}

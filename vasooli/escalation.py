@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from enum import IntEnum
 from urllib.parse import quote, urlencode
 
-from . import llm
+from . import consent, llm, privacy
 from .config import Settings
 
 
@@ -118,6 +118,9 @@ TEMPLATES = {
         "Sections 15 and 16 of the MSMED Act, 2006, payments delayed beyond the agreed period (maximum "
         "45 days) attract compound interest with monthly rests at three times the RBI bank rate, "
         "which is {rate} p.a. at present. Interest accrued so far is {interest}, making the amount due {total}.\n\n"
+        "Please also note that under section 37(2)(g) of the Income-tax Act, 2025 (earlier section 43B(h)), a "
+        "payment to a micro or small enterprise made after this time limit can be deducted only in the year it "
+        "is actually paid.\n\n"
         "Please clear the dues within 7 days to avoid further escalation.\n\nRegards,\n{supplier}",
     ),
     ("en", Stage.LEGAL_NOTICE): (
@@ -142,10 +145,40 @@ TEMPLATES = {
         "{supplier} एक पंजीकृत सूक्ष्म/लघु उद्यम ({udyam}) है। MSMED अधिनियम, 2006 की धारा 15 और 16 के अनुसार, "
         "तय अवधि (अधिकतम 45 दिन) के बाद भुगतान पर RBI बैंक दर के तीन गुना (अभी {rate} वार्षिक) पर मासिक "
         "चक्रवृद्धि ब्याज देय होता है। अब तक का ब्याज {interest} है, कुल देय राशि {total}।\n\n"
+        "कृपया ध्यान दें: आयकर अधिनियम, 2025 की धारा 37(2)(g) (पहले धारा 43B(h)) के अनुसार, सूक्ष्म/लघु उद्यम को इस "
+        "समय-सीमा के बाद किया गया भुगतान उसी वर्ष घटाया जा सकता है जिसमें वह वास्तव में चुकाया जाए।\n\n"
         "कृपया 7 दिनों के भीतर भुगतान करें।\n\nधन्यवाद,\n{supplier}",
+    ),
+    # Odia (Odisha pilot). Drafted for the prototype; have a native speaker review before real use.
+    ("or", Stage.GENTLE): (
+        "ଦେୟ ସ୍ମାରକ: ବିଲ୍ {invoice}",
+        "ପ୍ରିୟ {buyer},\n\n{invoice_date} ତାରିଖର ବିଲ୍ {invoice} ({outstanding}) {due_date} ସୁଦ୍ଧା ଦେୟ ଥିଲା ଏବଂ "
+        "ଏବେ {days_late} ଦିନ ହେଲା ବକେୟା ଅଛି।\n\nଦୟାକରି ଶୀଘ୍ର ଦେୟ ପ୍ରଦାନର ବ୍ୟବସ୍ଥା କରନ୍ତୁ। ଯଦି ଦେୟ ହୋଇସାରିଛି, "
+        "ଏହି ସନ୍ଦେଶକୁ ଅଣଦେଖା କରନ୍ତୁ।\n\nଧନ୍ୟବାଦ,\n{supplier}",
+    ),
+    ("or", Stage.FIRM): (
+        "ବକେୟା ଦେୟ ଓ ବୈଧାନିକ ସୁଧ: ବିଲ୍ {invoice}",
+        "ପ୍ରିୟ {buyer},\n\nବିଲ୍ {invoice} ({outstanding}) {due_date} ସୁଦ୍ଧା ଦେୟ ଥିଲା ଏବଂ {days_late} ଦିନ ପରେ ମଧ୍ୟ "
+        "ବକେୟା ଅଛି।\n\n{supplier} ଏକ ପଞ୍ଜୀକୃତ ଅତିକ୍ଷୁଦ୍ର/କ୍ଷୁଦ୍ର ଉଦ୍ୟୋଗ ({udyam})। MSMED ଅଧିନିୟମ, 2006ର ଧାରା 15 ଓ 16 "
+        "ଅନୁସାରେ, ସ୍ଥିର ଅବଧି (ସର୍ବାଧିକ 45 ଦିନ) ପରେ ଦେୟ ଉପରେ RBI ବ୍ୟାଙ୍କ ହାରର ତିନି ଗୁଣ (ବର୍ତ୍ତମାନ ବାର୍ଷିକ {rate}) "
+        "ହାରରେ ମାସିକ ଚକ୍ରବୃଦ୍ଧି ସୁଧ ଦେୟ। ଏପର୍ଯ୍ୟନ୍ତ ସୁଧ {interest}, ମୋଟ ଦେୟ {total}।\n\n"
+        "ଦୟାକରି ଧ୍ୟାନ ଦିଅନ୍ତୁ: ଆୟକର ଅଧିନିୟମ, 2025ର ଧାରା 37(2)(g) (ପୂର୍ବରୁ ଧାରା 43B(h)) ଅନୁସାରେ, ଏହି ସମୟସୀମା ପରେ "
+        "ଅତିକ୍ଷୁଦ୍ର/କ୍ଷୁଦ୍ର ଉଦ୍ୟୋଗକୁ ଦିଆଯାଇଥିବା ଦେୟ କେବଳ ସେହି ବର୍ଷରେ କଟାଯାଇପାରିବ ଯେଉଁ ବର୍ଷ ତାହା ପ୍ରକୃତରେ ଦିଆଯାଏ।\n\n"
+        "ଦୟାକରି 7 ଦିନ ମଧ୍ୟରେ ଦେୟ ପ୍ରଦାନ କରନ୍ତୁ।\n\nଧନ୍ୟବାଦ,\n{supplier}",
     ),
 }
 
+
+TREDS_LINE = {
+    "en": "As a Central Public Sector Enterprise, you are required to settle invoices of micro and small "
+          "enterprises through an RBI-authorised TReDS platform. We are ready to accept settlement there.",
+    "hi": "केंद्रीय सार्वजनिक क्षेत्र उद्यम होने के नाते, आपको सूक्ष्म और लघु उद्यमों के बिल RBI-अधिकृत TReDS प्लेटफ़ॉर्म "
+          "से चुकाने होते हैं। हम वहाँ भुगतान स्वीकार करने को तैयार हैं।",
+    "or": "କେନ୍ଦ୍ରୀୟ ସାର୍ବଜନୀନ କ୍ଷେତ୍ର ଉଦ୍ୟୋଗ ଭାବେ, ଆପଣଙ୍କୁ ଅତିକ୍ଷୁଦ୍ର ଓ କ୍ଷୁଦ୍ର ଉଦ୍ୟୋଗର ବିଲ୍ RBI-ଅନୁମୋଦିତ TReDS "
+          "ପ୍ଲାଟଫର୍ମ ମାଧ୍ୟମରେ ପଇଠ କରିବାକୁ ପଡିବ। ଆମେ ସେଠାରେ ଦେୟ ଗ୍ରହଣ କରିବାକୁ ପ୍ରସ୍ତୁତ।",
+}
+
+LANG_NAME = {"en": "English", "hi": "Hindi (Devanagari)", "or": "Odia (Odia script)"}
 
 SYSTEM_PROMPT = (
     "You draft payment-recovery messages for an Indian micro/small business. Use only the facts given; "
@@ -163,23 +196,34 @@ def draft(row, stage: Stage, s: Settings, lang: str = "en") -> tuple[str, str, s
     subj_t, body_t = TEMPLATES[key]
     subject, body = subj_t.format(**facts), body_t.format(**facts)
 
-    language = "Hindi (Devanagari)" if lang == "hi" else "English"
+    language = LANG_NAME.get(lang, "English")
     prompt = (
         f"Stage: {STAGE_LABEL[stage]}. Language: {language}.\nFacts: {facts}\n"
-        f"Reference draft (improve wording, keep every fact identical):\nSubject: {subject}\n\n{body}"
+        f"Reference draft (improve wording, keep every fact and every [TOKEN] identical):\nSubject: {subject}\n\n{body}"
     )
-    out = llm.complete(SYSTEM_PROMPT, prompt, purpose="draft",
-                       metadata={"stage": int(stage), "lang": lang})
+    # Privacy: only with the owner's ai_drafting consent, and only with names/contacts/IDs replaced by tokens.
+    out, mapping = None, {}
+    if consent.has("ai_drafting"):
+        safe_prompt, mapping = privacy.redact(prompt, [facts["buyer"], facts["supplier"]])
+        try:   # any failure on the AI side means the fixed legal template, never a crash
+            out = llm.complete(SYSTEM_PROMPT, safe_prompt, purpose="draft",
+                               metadata={"stage": int(stage), "lang": lang})
+        except Exception as e:  # noqa: BLE001
+            llm.LAST_CALL.update(model=None, errors=[f"{type(e).__name__}: {e}"[:200]])
+            out = None
     source = "template"
     if out and out.startswith("Subject:"):
+        out = privacy.restore(out, mapping)
         first, _, rest = out.partition("\n")
         new_subject, new_body = first.removeprefix("Subject:").strip(), rest.strip()
         # Guard: the model may reword but must keep every figure. Otherwise use the template.
         must_keep = ("outstanding", "interest", "total") if stage > Stage.GENTLE else ("outstanding",)
         if all(facts[k] in new_body for k in must_keep):
             subject, body, source = new_subject, new_body, f"llm:{llm.LAST_CALL.get('model')}"
+    if str(row.get("buyer_type", "")).lower() == "cpse":
+        body += "\n\n" + TREDS_LINE.get(lang, TREDS_LINE["en"])
     link = upi_link(row, s, with_interest=stage > Stage.GENTLE)
     if link:
-        pay = "UPI से तुरंत भुगतान करें" if lang == "hi" else "Pay now by UPI"
+        pay = {"hi": "UPI से तुरंत भुगतान करें", "or": "UPI ରେ ତୁରନ୍ତ ଦେୟ ଦିଅନ୍ତୁ"}.get(lang, "Pay now by UPI")
         body += f"\n\n{pay} ({facts['total'] if stage > Stage.GENTLE else facts['outstanding']}): {link}"
     return subject, body, source

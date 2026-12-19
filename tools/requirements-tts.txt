@@ -1,0 +1,7 @@
+# Only for tools/make_ivr_audio.py (generating IVR clips once). The app itself doesn't need these.
+edge-tts>=7
+soundfile
+torch
+transformers
+scipy
+numpy

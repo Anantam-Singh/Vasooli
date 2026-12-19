@@ -1,5 +1,10 @@
 # ₹ Vasooli
 
+> **Branch `ai-for-bharat`: the AI for Bharat edition** (sub-track FinTech & Financial Inclusion). It adds
+> consent per purpose, PII redaction, Odia, a basic-phone SMS/IVR channel with offline sync, assisted
+> mode, Account Aggregator / GST / Udyam adapters and a tamper-evident audit log. The pillar-by-pillar
+> design is in **[BHARAT.md](BHARAT.md)**. The Agentic AI x TrueFoundry submission lives on `main` / `round2`.
+
 An agent that recovers delayed payments for Indian micro and small enterprises using the
 MSMED Act, 2006, and asks the owner before every step that can't be undone.
 
@@ -43,7 +48,7 @@ nothing was agreed) and owes compound interest at 3x the RBI bank rate after tha
 python -m venv .venv
 .venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-pytest -q                         # 45 tests
+pytest -q                         # 94 tests
 ```
 
 ### 1. TrueForge agent (the prototype)

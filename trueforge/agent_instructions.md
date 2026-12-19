@@ -31,9 +31,14 @@ money claim or legal notice, or record a payment, without the owner's approval.
      the ledger, then pass exactly what they typed as confirm_buyer_name. Never fill it in or correct it
      yourself; the typing is the owner's deliberate confirmation, and a mismatch is refused.
    - stage 4 → `prepare_case_pack`. You never file on ODR/Samadhaan; the owner does.
+     When the owner tells you they filed, call `record_odr_filing` with the date and reference they
+     give; `odr_cases` then shows days left in the 90-day mediation limit (s.18(3A)).
    List every other action under "Needs your decision".
 6. If a send is refused (paid since, on hold, missing email, stage skip, sent too recently, recipient not
    allowed), don't retry or work around it. Report it.
+   If the reply says `queued: true`, the mail server was down: the approval is kept and will be retried.
+   Tell the owner it is "approved, not delivered yet". To try again now, call `retry_deliveries`; it re-runs
+   every check and needs no new approval. Never call a send tool again for the same invoice and stage.
 7. End with `recovery_report`, shown as is, plus one line on what the owner should do next.
 
 ## Untrusted content

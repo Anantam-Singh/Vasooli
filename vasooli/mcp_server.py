@@ -23,7 +23,9 @@ from pathlib import Path
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
-from . import approvals, casepack, inbox, law
+from dataclasses import replace
+
+from . import approvals, casepack, consent, inbox, interop, law
 from .config import DATA_DIR, get_settings
 from .escalation import COOLDOWN_DAYS, STAGE_LABEL, Stage, _inr, draft, gate_for, next_stage, upi_link
 from .interest import statutory_interest
@@ -62,7 +64,11 @@ def _ledger_path(path: str | None) -> Path:
 
 
 def _assessed(as_of: date, ledger_path: str | None = None):
+    consent.require("process_ledger")          # Privacy: nothing is read without the owner's consent
     s = get_settings()
+    v = interop.verify_udyam(s.supplier_udyam)  # Interop: the registry, not a certificate upload, decides type
+    if v["ok"]:
+        s = replace(s, supplier_type=v["type"] if v["status"] == "active" else "unverified")
     raw = load_ledger(_ledger_path(ledger_path))
     # Memory: payments the owner confirmed through Vasooli reduce the outstanding amount.
     raw["amount_paid"] = raw["amount_paid"] + raw["invoice_no"].astype(str).map(approvals.paid_via_vasooli)
@@ -112,7 +118,9 @@ def scan_ledger(as_of: str | None = None, ledger_path: str | None = None) -> dic
         "ok": True,
         "as_of": d.isoformat(),
         "supplier": {"name": s.supplier_name, "type": s.supplier_type, "udyam": s.supplier_udyam,
-                     "udyam_format_ok": s.udyam_format_ok, "covered_by_msmed_s15_s16": s.covered_by_msmed},
+                     "udyam_format_ok": s.udyam_format_ok, "covered_by_msmed_s15_s16": s.covered_by_msmed,
+                     "udyam_verified_via": interop.verify_udyam(s.supplier_udyam).get("source")
+                     if interop.verify_udyam(s.supplier_udyam)["ok"] else "not verified (config value used)"},
         "bank_rate_changes_applied": [f"{d.isoformat()}: {r}%" for d, r in s.rate_schedule],
         "statutory_rate_pct": s.statutory_rate_pct,
         "totals": {
@@ -187,7 +195,7 @@ def plan_actions(as_of: str | None = None, ledger_path: str | None = None) -> di
 
 @mcp.tool(annotations=READ)
 def draft_message(invoice_no: str, stage: int, lang: str = "en", as_of: str | None = None) -> dict:
-    """Draft the reminder for one invoice at a stage (1 gentle, 2 firm, 3 legal notice). lang: en | hi.
+    """Draft the reminder for one invoice at a stage (1 gentle, 2 firm, 3 legal notice). lang: en | hi | or (Odia).
 
     Drafting sends nothing. Uses the LLM gateway if configured, else a fixed legal template.
     """
@@ -280,6 +288,8 @@ def check_inbox(as_of: str | None = None, days: int = 14) -> dict:
     """
     d = _as_of(as_of)
     df, _ = _assessed(d)
+    if not consent.has("read_replies"):
+        return {"ok": False, "error": str(consent.ConsentMissing("read_replies"))}
     try:
         msgs, source = inbox.fetch(days)
     except Exception as e:  # noqa: BLE001
@@ -337,6 +347,25 @@ def hold_invoice(invoice_no: str, reason: str, until: str | None = None, as_of: 
 
 @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True,
                                       openWorldHint=False))
+def record_odr_filing(buyer: str, filed_on: str, reference: str = "") -> dict:
+    """Note that the OWNER filed this buyer's case on the MSME ODR portal (date YYYY-MM-DD, portal reference).
+
+    Vasooli never files itself. This only starts tracking the 90-day mediation limit under s.18(3A).
+    """
+    _as_of(filed_on)
+    f = approvals.record_filing(buyer, filed_on, reference)
+    approvals.log_event("owner_filed_odr", buyer=buyer, filed_on=filed_on, reference=reference[:60])
+    return {"ok": True, "buyer": buyer, **f, "legal_basis": law.section("18(3A)")["text"]}
+
+
+@mcp.tool(annotations=READ)
+def odr_cases(as_of: str | None = None) -> dict:
+    """Cases the owner filed, with days left before the 90-day mediation limit and the next step."""
+    return {"ok": True, "cases": approvals.filing_status(_as_of(as_of))}
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True,
+                                      openWorldHint=False))
 def release_hold(invoice_no: str) -> dict:
     """Remove a hold so the invoice escalates normally again (still one stage at a time, 7-day gaps)."""
     approvals.clear_hold(invoice_no)
@@ -344,9 +373,37 @@ def release_hold(invoice_no: str) -> dict:
     return {"ok": True, "invoice_no": invoice_no}
 
 
+@mcp.tool(annotations=READ)
+def consent_status() -> dict:
+    """What the owner has consented to, what data Vasooli keeps and why, and who can see it."""
+    return {"consent": consent.status(), "purposes": consent.PURPOSES,
+            "data_inventory": consent.DATA_INVENTORY, "roles": consent.ROLES}
+
+
+@mcp.tool(annotations=READ)
+def bank_reconcile(as_of: str | None = None) -> dict:
+    """Match credits in the owner's bank account (RBI Account Aggregator, needs bank_link consent) to open
+    invoices. Suggestions only: the owner approves each record_payment."""
+    df, _ = _assessed(_as_of(as_of))
+    try:
+        matches = interop.match_payments(df)
+    except consent.ConsentMissing as e:
+        return {"ok": False, "error": str(e)}
+    approvals.log_event("bank_reconcile", credits=len(matches), matched=sum(1 for x in matches if x["match"]))
+    return {"ok": True, "source": interop.MODE + ":account_aggregator", "credits": matches}
+
+
+@mcp.tool(annotations=READ)
+def acceptance_proof(invoice_no: str) -> dict:
+    """E-invoice IRN and e-way bill delivery date for an invoice: evidence of acceptance for s.15,
+    pulled from GST records instead of asking the owner for challans."""
+    return interop.acceptance_proof(invoice_no)
+
+
 # ---------- gated tools (TrueForge pauses before these) ----------
 
-def _send(invoice_no: str, stage: int, subject: str, body: str, as_of: str | None) -> dict:
+def _send(invoice_no: str, stage: int, subject: str, body: str, as_of: str | None,
+          via: str = "trueforge_agent", retry: bool = False) -> dict:
     d = _as_of(as_of)
     df, s = _assessed(d)
     row = _row(df, invoice_no)
@@ -356,6 +413,8 @@ def _send(invoice_no: str, stage: int, subject: str, body: str, as_of: str | Non
         return {"ok": False, "sent": False, "reason": reason}
 
     # Re-check live state: the plan may be stale by the time the owner approves.
+    if not consent.has("send_reminders"):
+        return refuse("Owner has not consented to sending reminders (or withdrew it). Drafts only.")
     if row["outstanding"] <= 0:
         return refuse("Invoice is now fully paid. Nothing sent.")
     if stage > int(row["last_stage_sent"]) + 1:
@@ -377,14 +436,44 @@ def _send(invoice_no: str, stage: int, subject: str, body: str, as_of: str | Non
         out = approvals.deliver(s, row["buyer_email"], subject, body, invoice_no, stage)
     except PermissionError as e:
         return refuse(str(e))
-    except OSError as e:  # SMTP down, bad login: nothing was delivered, so nothing is recorded as sent
-        return refuse(f"Email could not be delivered ({type(e).__name__}). Not recorded as sent.")
+    except OSError as e:  # mail server down: nothing was delivered, so nothing is recorded as sent
+        item = approvals.queue_retry(invoice_no, stage, subject, body, f"{type(e).__name__}: {e}")
+        approvals.log_event("send_failed_will_retry" if item["status"] == "waiting" else "send_gave_up",
+                            invoice_no=invoice_no, buyer=row["buyer_name"], stage=stage, attempts=item["attempts"],
+                            next_try=item.get("next_try"), error=type(e).__name__)
+        return {"ok": False, "sent": False, "queued": item["status"] == "waiting", "attempts": item["attempts"],
+                "next_try": item.get("next_try"),
+                "reason": (f"Mail server unreachable ({type(e).__name__}). Not sent; will retry at {item['next_try']}."
+                           if item["status"] == "waiting" else
+                           f"Mail server unreachable after {item['attempts']} attempts. Gave up; tell the owner.")}
+    approvals.drop_retry(invoice_no, stage)
     approvals.record_sent(invoice_no, stage)
-    approvals.log_event("sent", invoice_no=invoice_no, buyer=row["buyer_name"], stage=stage,
-                        stage_label=STAGE_LABEL[Stage(stage)], outbox=out["outbox"], mode=out["mode"],
-                        delivered_to=out["delivered_to"], via="trueforge_agent")
+    approvals.log_event("sent_after_retry" if retry else "sent", invoice_no=invoice_no, buyer=row["buyer_name"],
+                        stage=stage, stage_label=STAGE_LABEL[Stage(stage)], outbox=out["outbox"], mode=out["mode"],
+                        delivered_to=out["delivered_to"], via=via)
     return {"ok": True, "sent": True, "to": row["buyer_email"], "mode": out["mode"],
             "delivered_to": out["delivered_to"], "outbox_file": f"data/outbox/{out['outbox']}"}
+
+
+@mcp.tool(annotations=WRITE)
+def retry_deliveries(as_of: str | None = None, force: bool = False) -> dict:
+    """Try again to deliver approved messages the mail server didn't take (only those whose retry time has come,
+    or all with force=True). Every safety check runs again; a message that is no longer right (paid since, on
+    hold, consent withdrawn) is dropped, not sent. Needs no new approval: the owner already approved each one.
+    """
+    now = datetime.now()
+    out = []
+    for it in approvals.retry_items():
+        if it["status"] != "waiting" or (not force and it["next_try"] and datetime.fromisoformat(it["next_try"]) > now):
+            continue
+        r = _send(it["invoice_no"], it["stage"], it["subject"], it["body"], as_of, via="retry", retry=True)
+        if not r["sent"] and not r.get("queued") and "attempts" not in r:   # a safety check refused it
+            approvals.drop_retry(it["invoice_no"], it["stage"])
+            approvals.log_event("retry_cancelled", invoice_no=it["invoice_no"], stage=it["stage"], reason=r["reason"])
+        out.append({"invoice_no": it["invoice_no"], "stage": it["stage"], **{k: r.get(k) for k in
+                    ("sent", "queued", "reason", "next_try")}})
+    return {"ok": True, "tried": out, "still_waiting": [i for i in approvals.retry_items() if i["status"] == "waiting"],
+            "failed": [i for i in approvals.retry_items() if i["status"] == "failed"]}
 
 
 @mcp.tool(annotations=WRITE)

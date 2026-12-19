@@ -1,0 +1,652 @@
+{
+ "menu": {
+  "text": "वसूली में आपका स्वागत है। कुल बकाया सुनने के लिए एक दबाएँ। आपके फ़ैसले सुनने के लिए दो दबाएँ। किसी फ़ैसले को मंज़ूरी देने के लिए तीन दबाएँ। मदद के लिए शून्य दबाएँ।",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "menu_short": {
+  "text": "मुख्य मेनू के लिए नौ दबाएँ।",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "help": {
+  "text": "वसूली आपके खरीदारों पर बकाया पैसे और क़ानूनी ब्याज का हिसाब रखती है। आपकी मंज़ूरी के बिना खरीदार को कुछ नहीं भेजा जाता।",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "invalid": {
+  "text": "माफ़ कीजिए, यह बटन सही नहीं है।",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "pending_pre": {
+  "text": "आपके",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "pending_post": {
+  "text": "बिल बकाया हैं।",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "total": {
+  "text": "कुल बकाया",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "interest": {
+  "text": "जिसमें ब्याज",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "rupees": {
+  "text": "रुपये।",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "no_decisions": {
+  "text": "अभी आपके फ़ैसले के लिए कुछ नहीं है।",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "bill": {
+  "text": "बिल",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "stage1": {
+  "text": "विनम्र याद-दहानी",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "stage2": {
+  "text": "ब्याज के साथ सख़्त याद-दहानी",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "stage3": {
+  "text": "क़ानूनी नोटिस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "code": {
+  "text": "कोड",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "approve_hint": {
+  "text": "मंज़ूरी देने के लिए तीन दबाएँ, फिर उसका कोड।",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "enter_code": {
+  "text": "चार अंकों का कोड दबाएँ।",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "confirm": {
+  "text": "भेजने के लिए एक दबाएँ। रद्द करने के लिए दो दबाएँ।",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "sent": {
+  "text": "हो गया। भेज दिया गया है।",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "not_sent": {
+  "text": "यह नहीं भेजा गया। कृपया डैशबोर्ड देखें।",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "cancelled": {
+  "text": "रद्द किया गया। कुछ नहीं भेजा गया।",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "code_bad": {
+  "text": "यह कोड नहीं मिला या उसकी अवधि ख़त्म हो गई।",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "legal_sms": {
+  "text": "क़ानूनी नोटिस के लिए दूसरी जाँच के तौर पर खरीदार का नाम चाहिए। कृपया SMS या डैशबोर्ड से मंज़ूरी दें।",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "owner_only": {
+  "text": "मंज़ूरी सिर्फ़ मालिक के फ़ोन से दी जा सकती है।",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "unknown_caller": {
+  "text": "यह सेवा सिर्फ़ पंजीकृत व्यवसायों के लिए है। धन्यवाद।",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "no_consent": {
+  "text": "पहले वसूली को बही-खाता पढ़ने की सहमति दें, डैशबोर्ड से या SMS से।",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "hundred": {
+  "text": "सौ",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "thousand": {
+  "text": "हज़ार",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "lakh": {
+  "text": "लाख",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "crore": {
+  "text": "करोड़",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n0": {
+  "text": "शून्य",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n1": {
+  "text": "एक",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n2": {
+  "text": "दो",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n3": {
+  "text": "तीन",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n4": {
+  "text": "चार",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n5": {
+  "text": "पाँच",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n6": {
+  "text": "छह",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n7": {
+  "text": "सात",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n8": {
+  "text": "आठ",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n9": {
+  "text": "नौ",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n10": {
+  "text": "दस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n11": {
+  "text": "ग्यारह",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n12": {
+  "text": "बारह",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n13": {
+  "text": "तेरह",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n14": {
+  "text": "चौदह",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n15": {
+  "text": "पंद्रह",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n16": {
+  "text": "सोलह",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n17": {
+  "text": "सत्रह",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n18": {
+  "text": "अठारह",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n19": {
+  "text": "उन्नीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n20": {
+  "text": "बीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n21": {
+  "text": "इक्कीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n22": {
+  "text": "बाईस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n23": {
+  "text": "तेईस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n24": {
+  "text": "चौबीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n25": {
+  "text": "पच्चीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n26": {
+  "text": "छब्बीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n27": {
+  "text": "सत्ताईस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n28": {
+  "text": "अट्ठाईस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n29": {
+  "text": "उनतीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n30": {
+  "text": "तीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n31": {
+  "text": "इकतीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n32": {
+  "text": "बत्तीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n33": {
+  "text": "तैंतीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n34": {
+  "text": "चौंतीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n35": {
+  "text": "पैंतीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n36": {
+  "text": "छत्तीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n37": {
+  "text": "सैंतीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n38": {
+  "text": "अड़तीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n39": {
+  "text": "उनतालीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n40": {
+  "text": "चालीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n41": {
+  "text": "इकतालीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n42": {
+  "text": "बयालीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n43": {
+  "text": "तैंतालीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n44": {
+  "text": "चवालीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n45": {
+  "text": "पैंतालीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n46": {
+  "text": "छियालीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n47": {
+  "text": "सैंतालीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n48": {
+  "text": "अड़तालीस",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n49": {
+  "text": "उनचास",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n50": {
+  "text": "पचास",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n51": {
+  "text": "इक्यावन",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n52": {
+  "text": "बावन",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n53": {
+  "text": "तिरपन",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n54": {
+  "text": "चौवन",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n55": {
+  "text": "पचपन",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n56": {
+  "text": "छप्पन",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n57": {
+  "text": "सत्तावन",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n58": {
+  "text": "अट्ठावन",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n59": {
+  "text": "उनसठ",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n60": {
+  "text": "साठ",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n61": {
+  "text": "इकसठ",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n62": {
+  "text": "बासठ",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n63": {
+  "text": "तिरसठ",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n64": {
+  "text": "चौंसठ",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n65": {
+  "text": "पैंसठ",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n66": {
+  "text": "छियासठ",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n67": {
+  "text": "सड़सठ",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n68": {
+  "text": "अड़सठ",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n69": {
+  "text": "उनहत्तर",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n70": {
+  "text": "सत्तर",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n71": {
+  "text": "इकहत्तर",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n72": {
+  "text": "बहत्तर",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n73": {
+  "text": "तिहत्तर",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n74": {
+  "text": "चौहत्तर",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n75": {
+  "text": "पचहत्तर",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n76": {
+  "text": "छिहत्तर",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n77": {
+  "text": "सतहत्तर",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n78": {
+  "text": "अठहत्तर",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n79": {
+  "text": "उन्यासी",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n80": {
+  "text": "अस्सी",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n81": {
+  "text": "इक्यासी",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n82": {
+  "text": "बयासी",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n83": {
+  "text": "तिरासी",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n84": {
+  "text": "चौरासी",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n85": {
+  "text": "पचासी",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n86": {
+  "text": "छियासी",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n87": {
+  "text": "सत्तासी",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n88": {
+  "text": "अट्ठासी",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n89": {
+  "text": "नवासी",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n90": {
+  "text": "नब्बे",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n91": {
+  "text": "इक्यानवे",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n92": {
+  "text": "बानवे",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n93": {
+  "text": "तिरानवे",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n94": {
+  "text": "चौरानवे",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n95": {
+  "text": "पचानवे",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n96": {
+  "text": "छियानवे",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n97": {
+  "text": "सत्तानवे",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n98": {
+  "text": "अट्ठानवे",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ },
+ "n99": {
+  "text": "निन्यानवे",
+  "engine": "edge-tts:hi-IN-SwaraNeural",
+  "format": "wav-8k-trimmed"
+ }
+}

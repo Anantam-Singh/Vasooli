@@ -29,6 +29,7 @@ def run(as_of: str | None = None, ledger: str | None = None) -> dict:
         approvals.log_event("daily_run", as_of=d, ok=False, error=scan["error"])
         return {"ok": False, "error": scan["error"]}
 
+    retried = m.retry_deliveries(d)          # messages the mail server didn't take earlier
     inbox = m.check_inbox(d)
     auto_sent = []
     if s.auto_send_gentle:
@@ -45,6 +46,17 @@ def run(as_of: str | None = None, ledger: str | None = None) -> dict:
             f"- {r['buyer'] or r['from']}: **{r['kind']}** {', '.join(r['invoices'])}"
             f"{' ⚠ ' + ' '.join(r['flags']) if r['flags'] else ''} → {r['suggested_action']}"
             for r in inbox["replies"])
+    if retried["still_waiting"] or retried["failed"]:
+        report += "\n\n## Approved but not yet delivered (mail server problem)\n" + "\n".join(
+            f"- {i['invoice_no']} stage {i['stage']}: "
+            + (f"retry {i['attempts']} at {i['next_try']}" if i["status"] == "waiting"
+               else f"GAVE UP after {i['attempts']} attempts; send it another way")
+            for i in retried["still_waiting"] + retried["failed"])
+    cases = approvals.filing_status(date.fromisoformat(d))
+    if cases:
+        report += "\n\n## Cases you filed on the ODR portal\n" + "\n".join(
+            f"- {c['buyer']} (ref {c['reference'] or '-'}, filed {c['filed_on']}): "
+            f"{c['days_left']} days left in mediation. {c['next_step']}" for c in cases)
     out = DATA_DIR / "reports" / f"{d}.md"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(report, encoding="utf-8")

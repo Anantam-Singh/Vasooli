@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import smtplib
-from datetime import datetime
+from datetime import date, datetime
 from email.message import EmailMessage
 from pathlib import Path
 
@@ -22,9 +23,11 @@ def load_state() -> dict:
     sent:     {invoice_no: {"stage": int, "at": iso}}         last reminder Vasooli sent
     payments: {invoice_no: [{"amount", "on", "ref", "at"}]}   payments the owner confirmed
     holds:    {invoice_no: {"until": date|None, "reason", "at"}}  promise to pay / dispute: no escalation
+    filings:  {buyer: {"filed_on", "reference", "mediation_due", "at"}}  ODR cases the owner filed
+    retry:    {"invoice:stage": {...}}   approved messages the mail server didn't take; retried with back-off
     """
     st = json.loads(STATE_FILE.read_text(encoding="utf-8")) if STATE_FILE.exists() else {}
-    for k in ("sent", "payments", "holds"):
+    for k in ("sent", "payments", "holds", "filings", "retry"):
         st.setdefault(k, {})
     return st
 
@@ -79,12 +82,39 @@ def active_hold(invoice_no: str, as_of) -> dict | None:
     return h
 
 
+def _digest(entry: dict) -> str:
+    body = {k: v for k, v in entry.items() if k != "hash"}
+    return hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True, default=str).encode()).hexdigest()
+
+
 def log_event(event: str, **fields) -> dict:
+    """Append to the audit log. Each entry carries the previous entry's hash (tamper-evident chain)."""
     AUDIT_LOG.parent.mkdir(parents=True, exist_ok=True)
-    entry = {"ts": datetime.now().isoformat(timespec="seconds"), "event": event, **fields}
+    prev = "0" * 64
+    if AUDIT_LOG.exists():
+        lines = AUDIT_LOG.read_text(encoding="utf-8").splitlines()
+        if lines:
+            prev = json.loads(lines[-1]).get("hash", prev)
+    entry = {"ts": datetime.now().isoformat(timespec="seconds"), "event": event, **fields, "prev": prev}
+    entry = json.loads(json.dumps(entry, ensure_ascii=False, default=str))
+    entry["hash"] = _digest(entry)
     with AUDIT_LOG.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(entry, ensure_ascii=False, default=str) + "\n")
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
     return entry
+
+
+def verify_log() -> dict:
+    """Re-walk the chain. Any edited, deleted or reordered line breaks it at that point."""
+    if not AUDIT_LOG.exists():
+        return {"ok": True, "entries": 0}
+    prev = "0" * 64
+    lines = AUDIT_LOG.read_text(encoding="utf-8").splitlines()
+    for i, line in enumerate(lines, 1):
+        e = json.loads(line)
+        if e.get("prev") != prev or e.get("hash") != _digest(e):
+            return {"ok": False, "entries": len(lines), "broken_at_line": i}
+        prev = e["hash"]
+    return {"ok": True, "entries": len(lines)}
 
 
 def read_log(limit: int = 50) -> list[dict]:
@@ -137,3 +167,64 @@ def deliver(s, to: str, subject: str, body: str, invoice_no: str, stage: int) ->
         smtp.login(s.smtp_user, s.smtp_password)
         smtp.send_message(msg)
     return {"mode": "smtp", "outbox": path.name, "delivered_to": rcpt}
+
+
+MEDIATION_DAYS = 90   # s.18(3A), MSMED (Amendment) Act 2026: mediation to finish within 90 days of reference
+
+
+def record_filing(buyer: str, filed_on: str, reference: str = "") -> dict:
+    """The owner filed on the MSME ODR portal. Track the 90-day mediation limit from that date."""
+    from datetime import timedelta
+    d = date.fromisoformat(filed_on)
+    st = load_state()
+    st["filings"][buyer] = {"filed_on": d.isoformat(), "reference": reference[:60],
+                            "mediation_due": (d + timedelta(days=MEDIATION_DAYS)).isoformat(),
+                            "at": datetime.now().isoformat(timespec="seconds")}
+    _save(st)
+    return st["filings"][buyer]
+
+
+def filing_status(as_of: date) -> list[dict]:
+    """Every filed case with days left in mediation; past the limit means ask the Council to move to arbitration."""
+    out = []
+    for buyer, f in load_state()["filings"].items():
+        left = (date.fromisoformat(f["mediation_due"]) - as_of).days
+        out.append({"buyer": buyer, **f, "days_left": left,
+                    "next_step": "Mediation running; reply to the Council's notices." if left > 0 else
+                    "90-day mediation limit (s.18(3A)) has passed: ask the MSEFC to take up arbitration."})
+    return out
+
+
+# ---------- delivery retries (mail server down) ----------
+# An approved message that couldn't be delivered is never recorded as sent. It waits here and is tried again
+# after 5 min, 30 min, 2 h and 12 h. Every retry re-runs the safety checks (paid since? on hold? consent?),
+# so a stale approval never goes out. After the last attempt it is marked failed and the owner is told.
+RETRY_BACKOFF_MIN = (5, 30, 120, 720)
+
+
+def queue_retry(invoice_no: str, stage: int, subject: str, body: str, error: str, now: datetime | None = None) -> dict:
+    from datetime import timedelta
+    now = now or datetime.now()
+    st = load_state()
+    key = f"{invoice_no}:{int(stage)}"
+    item = st["retry"].get(key) or {"invoice_no": invoice_no, "stage": int(stage), "subject": subject, "body": body,
+                                    "attempts": 0, "queued_at": now.isoformat(timespec="seconds"), "status": "waiting"}
+    item["attempts"] += 1
+    item["last_error"] = error[:200]
+    if item["attempts"] > len(RETRY_BACKOFF_MIN):
+        item.update(status="failed", next_try=None)
+    else:
+        item["next_try"] = (now + timedelta(minutes=RETRY_BACKOFF_MIN[item["attempts"] - 1])).isoformat(timespec="seconds")
+    st["retry"][key] = item
+    _save(st)
+    return item
+
+
+def retry_items() -> list[dict]:
+    return list(load_state()["retry"].values())
+
+
+def drop_retry(invoice_no: str, stage: int) -> None:
+    st = load_state()
+    st["retry"].pop(f"{invoice_no}:{int(stage)}", None)
+    _save(st)

@@ -7,6 +7,7 @@ from datetime import date
 
 import pandas as pd
 
+from . import interop
 from .config import Settings
 from .escalation import _inr
 
@@ -50,6 +51,12 @@ def build(buyer_rows: pd.DataFrame, s: Settings, as_of: date, history: list[dict
         lines += [f"- {h['ts']}: {h['event']} — {h.get('stage_label', '')} ({h.get('invoice_no', '')})" for h in history]
     else:
         lines.append("- No reminders recorded in Vasooli yet.")
+    proofs = [interop.acceptance_proof(str(r.invoice_no)) for r in overdue.itertuples()]
+    found = [p for p in proofs if p["ok"]]
+    if found:
+        lines += ["", "## Proof of acceptance (from GST e-invoice / e-way bill records)",
+                  *[f"- {p['invoice_no']}: IRN {p['irn']}, delivered {p['eway_bill_delivered_on']} ({p['source']})"
+                    for p in found]]
     lines += [
         "",
         "## Documents to attach",
@@ -57,6 +64,12 @@ def build(buyer_rows: pd.DataFrame, s: Settings, as_of: date, history: list[dict
         "- Purchase orders or contract showing agreed credit period",
         "- Copies of reminders and the legal notice (see outbox)",
         "- Udyam registration certificate",
+        "",
+        "## After you file",
+        "- Note the ODR reference number and tell Vasooli (dashboard or agent) so it can track the case.",
+        "- Mediation of the reference has to finish within 90 days (s.18(3A), MSMED Amendment Act 2026). "
+        "If it doesn't, ask the Facilitation Council to take up arbitration.",
+        "- An award under s.19 needs the buyer to deposit 75% of the amount before any appeal.",
         "",
         "_This pack is a draft. Verify figures and legal grounds before filing._",
     ]
