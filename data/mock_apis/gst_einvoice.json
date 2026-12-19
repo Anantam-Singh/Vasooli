@@ -1,0 +1,9 @@
+{
+  "_note": "SYNTHETIC mock of e-invoice / e-way bill lookups by invoice number, for the prototype only.",
+  "SSF/26-27/115": {"irn": "a1f3c9e2synthetic115", "ack_date": "2026-08-20", "buyer_gstin": "21AAACU0000A1Z5",
+                    "eway_bill_delivered_on": "2026-08-25"},
+  "SSF/26-27/101": {"irn": "b7d2e4a1synthetic101", "ack_date": "2026-07-05", "buyer_gstin": "21AABCK0000B1Z2",
+                    "eway_bill_delivered_on": "2026-07-08"},
+  "SSF/26-27/121": {"irn": "c9e1f5b3synthetic121", "ack_date": "2026-09-15", "buyer_gstin": "21AAFFM0000C1Z9",
+                    "eway_bill_delivered_on": "2026-09-15"}
+}

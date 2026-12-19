@@ -1,0 +1,12 @@
+{
+  "_note": "SYNTHETIC mock of an Account Aggregator FI data response (deposit account, credits only), for the prototype only.",
+  "account": "XXXX4521",
+  "transactions": [
+    {"date": "2026-12-18", "type": "CREDIT", "amount": 150000.00, "mode": "NEFT", "reference": "HDFCN52026121812345",
+     "narration": "NEFT KALINGA INFRA PROJECTS SSF 108"},
+    {"date": "2026-12-10", "type": "CREDIT", "amount": 82000.00, "mode": "UPI", "reference": "UPI634512987650",
+     "narration": "UPI PURI HOTELS INV 137"},
+    {"date": "2026-12-15", "type": "CREDIT", "amount": 12500.00, "mode": "IMPS", "reference": "IMPS551234",
+     "narration": "IMPS RETAIL CUSTOMER"}
+  ]
+}

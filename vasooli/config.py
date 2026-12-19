@@ -56,6 +56,10 @@ class Settings:
     # subject). Leave empty only for real use, and then only addresses in the allowlist get mail.
     redirect_to: str = os.getenv("VASOOLI_REDIRECT_TO", "")
     email_allowlist_csv: str = os.getenv("VASOOLI_EMAIL_ALLOWLIST", "")
+    # Basic-phone channel (AI for Bharat). Synthetic demo numbers; set real ones in .env.
+    owner_phone: str = os.getenv("VASOOLI_OWNER_PHONE", "9000000001")
+    sahayak_phone: str = os.getenv("VASOOLI_SAHAYAK_PHONE", "9000000002")
+    sms_lang: str = os.getenv("VASOOLI_SMS_LANG", "hi")
     # Reading replies: IMAP if configured, else .eml files dropped in data/inbox/.
     imap_host: str = os.getenv("VASOOLI_IMAP_HOST", "imap.gmail.com")
     # Allow stage-1 gentle reminders to go without approval.

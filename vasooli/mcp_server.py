@@ -23,7 +23,9 @@ from pathlib import Path
 from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 
-from . import approvals, casepack, inbox, law
+from dataclasses import replace
+
+from . import approvals, casepack, consent, inbox, interop, law
 from .config import DATA_DIR, get_settings
 from .escalation import COOLDOWN_DAYS, STAGE_LABEL, Stage, _inr, draft, gate_for, next_stage, upi_link
 from .interest import statutory_interest
@@ -62,7 +64,11 @@ def _ledger_path(path: str | None) -> Path:
 
 
 def _assessed(as_of: date, ledger_path: str | None = None):
+    consent.require("process_ledger")          # Privacy: nothing is read without the owner's consent
     s = get_settings()
+    v = interop.verify_udyam(s.supplier_udyam)  # Interop: the registry, not a certificate upload, decides type
+    if v["ok"]:
+        s = replace(s, supplier_type=v["type"] if v["status"] == "active" else "unverified")
     raw = load_ledger(_ledger_path(ledger_path))
     # Memory: payments the owner confirmed through Vasooli reduce the outstanding amount.
     raw["amount_paid"] = raw["amount_paid"] + raw["invoice_no"].astype(str).map(approvals.paid_via_vasooli)
@@ -112,7 +118,9 @@ def scan_ledger(as_of: str | None = None, ledger_path: str | None = None) -> dic
         "ok": True,
         "as_of": d.isoformat(),
         "supplier": {"name": s.supplier_name, "type": s.supplier_type, "udyam": s.supplier_udyam,
-                     "udyam_format_ok": s.udyam_format_ok, "covered_by_msmed_s15_s16": s.covered_by_msmed},
+                     "udyam_format_ok": s.udyam_format_ok, "covered_by_msmed_s15_s16": s.covered_by_msmed,
+                     "udyam_verified_via": interop.verify_udyam(s.supplier_udyam).get("source")
+                     if interop.verify_udyam(s.supplier_udyam)["ok"] else "not verified (config value used)"},
         "bank_rate_changes_applied": [f"{d.isoformat()}: {r}%" for d, r in s.rate_schedule],
         "statutory_rate_pct": s.statutory_rate_pct,
         "totals": {
@@ -187,7 +195,7 @@ def plan_actions(as_of: str | None = None, ledger_path: str | None = None) -> di
 
 @mcp.tool(annotations=READ)
 def draft_message(invoice_no: str, stage: int, lang: str = "en", as_of: str | None = None) -> dict:
-    """Draft the reminder for one invoice at a stage (1 gentle, 2 firm, 3 legal notice). lang: en | hi.
+    """Draft the reminder for one invoice at a stage (1 gentle, 2 firm, 3 legal notice). lang: en | hi | or (Odia).
 
     Drafting sends nothing. Uses the LLM gateway if configured, else a fixed legal template.
     """
@@ -280,6 +288,8 @@ def check_inbox(as_of: str | None = None, days: int = 14) -> dict:
     """
     d = _as_of(as_of)
     df, _ = _assessed(d)
+    if not consent.has("read_replies"):
+        return {"ok": False, "error": str(consent.ConsentMissing("read_replies"))}
     try:
         msgs, source = inbox.fetch(days)
     except Exception as e:  # noqa: BLE001
@@ -344,6 +354,33 @@ def release_hold(invoice_no: str) -> dict:
     return {"ok": True, "invoice_no": invoice_no}
 
 
+@mcp.tool(annotations=READ)
+def consent_status() -> dict:
+    """What the owner has consented to, what data Vasooli keeps and why, and who can see it."""
+    return {"consent": consent.status(), "purposes": consent.PURPOSES,
+            "data_inventory": consent.DATA_INVENTORY, "roles": consent.ROLES}
+
+
+@mcp.tool(annotations=READ)
+def bank_reconcile(as_of: str | None = None) -> dict:
+    """Match credits in the owner's bank account (RBI Account Aggregator, needs bank_link consent) to open
+    invoices. Suggestions only: the owner approves each record_payment."""
+    df, _ = _assessed(_as_of(as_of))
+    try:
+        matches = interop.match_payments(df)
+    except consent.ConsentMissing as e:
+        return {"ok": False, "error": str(e)}
+    approvals.log_event("bank_reconcile", credits=len(matches), matched=sum(1 for x in matches if x["match"]))
+    return {"ok": True, "source": interop.MODE + ":account_aggregator", "credits": matches}
+
+
+@mcp.tool(annotations=READ)
+def acceptance_proof(invoice_no: str) -> dict:
+    """E-invoice IRN and e-way bill delivery date for an invoice: evidence of acceptance for s.15,
+    pulled from GST records instead of asking the owner for challans."""
+    return interop.acceptance_proof(invoice_no)
+
+
 # ---------- gated tools (TrueForge pauses before these) ----------
 
 def _send(invoice_no: str, stage: int, subject: str, body: str, as_of: str | None) -> dict:
@@ -356,6 +393,8 @@ def _send(invoice_no: str, stage: int, subject: str, body: str, as_of: str | Non
         return {"ok": False, "sent": False, "reason": reason}
 
     # Re-check live state: the plan may be stale by the time the owner approves.
+    if not consent.has("send_reminders"):
+        return refuse("Owner has not consented to sending reminders (or withdrew it). Drafts only.")
     if row["outstanding"] <= 0:
         return refuse("Invoice is now fully paid. Nothing sent.")
     if stage > int(row["last_stage_sent"]) + 1:
